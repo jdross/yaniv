@@ -6,18 +6,21 @@
   <meta name="theme-color" content="#07385b">
   <title>Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
+  <script defer src="/js/shared/pid.js"></script>
+  <script defer src="/js/shared/ui.js"></script>
+  <script defer src="/js/home.js"></script>
 </head>
 <body class="home-page">
   <header class="hud">
-    <button class="profile" data-open="profile" aria-label="Edit player name">
+    <button disabled class="profile" data-open="profile" aria-label="Edit player name">
       <span class="avatar"></span>
       <span id="player-name">Guest</span>
       <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#edit"/></svg>
     </button>
-    <button class="round-btn" id="sound" aria-label="Sound effects" title="Sound effects">
+    <button disabled class="round-btn" id="sound" aria-label="Sound effects" title="Sound effects">
       <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#sound"/></svg>
     </button>
-    <button class="round-btn" data-open="settings" aria-label="Settings" title="Settings">
+    <button disabled class="round-btn" data-open="settings" aria-label="Settings" title="Settings">
       <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#settings"/></svg>
     </button>
   </header>
@@ -32,13 +35,13 @@
     </h1>
     <nav class="menu-actions" aria-label="Play Yaniv">
       <a class="btn resume hidden" id="resume"></a>
-      <button id="quick-play" class="btn gold" title="Start a game against AI opponents">
+      <button disabled id="quick-play" class="btn gold" title="Start a game against AI opponents">
         <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#play"/></svg>Quick Play
       </button>
-      <button data-open="create" class="btn">
+      <button disabled data-open="create" class="btn">
         <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#plus"/></svg>Create Room
       </button>
-      <button data-open="join" class="btn teal">
+      <button disabled data-open="join" class="btn teal">
         <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#join"/></svg>Join Room
       </button>
       <a href="/how-to.html" class="guide-link">
@@ -122,9 +125,5 @@
       <button class="btn gold" type="button" data-close>Done</button>
     </form>
   </dialog>
-
-  <script src="/js/shared/pid.js"></script>
-  <script src="/js/shared/ui.js"></script>
-  <script src="/js/home.js"></script>
 </body>
 </html>

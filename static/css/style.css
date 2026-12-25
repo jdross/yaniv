@@ -63,6 +63,7 @@ button, a {
   touch-action: manipulation;
 }
 button:disabled { cursor: default; }
+.hud button:disabled, #retry:disabled, #reference:disabled { opacity: .55; cursor: progress; }
 :focus-visible, .choices input:focus-visible + span { outline: 3px solid white; outline-offset: 4px; }
 .icon { width: 1em; height: 1em; flex: none; fill: currentColor; pointer-events: none; }
 .hidden { display: none !important; }

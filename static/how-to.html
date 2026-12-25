@@ -7,13 +7,15 @@
   <title>How to Play Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/how-to.css">
+  <script defer src="/js/shared/game-logic.js"></script>
+  <script defer src="/js/how-to.js"></script>
 </head>
 <body class="howto-page">
   <main>
     <header>
       <a class="back-link" href="/">‹ Menu</a>
       <h1>How to Play</h1>
-      <button id="reference" aria-label="Quick rules"><svg class="icon" aria-hidden="true"><use href="/art/icons.svg#book"/></svg> Rules</button>
+      <button disabled id="reference" aria-label="Quick rules"><svg class="icon" aria-hidden="true"><use href="/art/icons.svg#book"/></svg> Rules</button>
     </header>
     <nav aria-label="Practice lessons">
       <a href="#goal">The goal</a>
@@ -25,7 +27,7 @@
       <a href="#strategy">Strategy</a>
     </nav>
     <article>
-      <div class="guide-top"><strong id="progress"></strong><button id="retry">↻ Replay</button></div>
+      <div class="guide-top"><strong id="progress"></strong><button disabled id="retry">↻ Replay</button></div>
 
       <section id="goal">
         <h2>Be the last player left!</h2>
@@ -41,8 +43,8 @@
             <div>Otis <div id="goal-otis" class="row"></div></div>
           </div>
           <div class="decisions">
-            <button id="pick-you" class="btn teal">You · 3</button>
-            <button id="pick-otis" class="btn">Otis · 9</button>
+            <button disabled id="pick-you" class="btn teal">You · 3</button>
+            <button disabled id="pick-otis" class="btn">Otis · 9</button>
           </div>
           <p id="goal-result" role="status" hidden></p>
         </div>
@@ -183,7 +185,5 @@
       <button class="btn gold">Got it!</button>
     </dialog>
   </main>
-  <script src="/js/shared/game-logic.js"></script>
-  <script src="/js/how-to.js"></script>
 </body>
 </html>

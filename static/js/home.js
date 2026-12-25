@@ -83,8 +83,10 @@ document.querySelectorAll('dialog:not(#settings) form').forEach(form => {
   form.closest('dialog').onclose = () => { form.querySelector('.error-msg').textContent = ''; };
 });
 
-window.addEventListener('pageshow', async () => {
-  document.querySelector('dialog[open]')?.close();
+document.querySelectorAll('.hud button, .menu-actions button').forEach(button => { button.disabled = false; });
+
+window.addEventListener('pageshow', async event => {
+  if (event.persisted) document.querySelector('dialog[open]')?.close();
   resume.classList.add('hidden');
   const code = localStorage.getItem('yanivRoom');
   if (!code) return;

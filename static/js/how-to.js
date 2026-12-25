@@ -50,6 +50,8 @@ function goal() {
     const intro = correct ? 'You win the round!' : 'Smaller wins! An ace is 1, so you have 3.';
     result('goal-result', intro + ' You add 0. Otis adds 9. If he had 3 or less, you’d get 30 for calling.', 'good');
   }
+  byId('pick-you').disabled = false;
+  byId('pick-otis').disabled = false;
   byId('pick-you').onclick = () => answer(true);
   byId('pick-otis').onclick = () => answer(false);
 }
@@ -279,6 +281,8 @@ function showLesson() {
   [goal, firstTurn, combinations, calling, slamdown, scoring, strategy][index]();
   window.scrollTo(0, 0);
 }
+byId('retry').disabled = false;
+byId('reference').disabled = false;
 byId('retry').onclick = showLesson;
 byId('reference').onclick = () => byId('rules').showModal();
 byId('rules').querySelectorAll('button').forEach(btn => { btn.onclick = () => byId('rules').close(); });
