@@ -125,13 +125,7 @@ class YanivGame {
     const sdc = data.slamdownCard;
     game.slamdownCard = sdc !== null && sdc !== undefined ? new Card(sdc) : null;
 
-    const roundInfo = game.players.map((player) => ({ name: player.name, score: player.score }));
-    for (const player of game.players) {
-      if (isAiPlayer(player)) {
-        player.observe_round(roundInfo);
-      }
-    }
-
+    game._observeRound();
     return game;
   }
 
@@ -142,10 +136,17 @@ class YanivGame {
 
     this._dealNewHand();
 
-    const roundInfo = this.players.map((player) => ({ name: player.name, score: player.score }));
-    for (const player of this.players) {
-      if (isAiPlayer(player)) {
-        player.observe_round(roundInfo);
+    this._observeRound();
+  }
+
+  _observeRound() {
+    const roundInfo = this.players.map(p => ({ name: p.name, score: p.score }));
+    for (const bot of this.players.filter(isAiPlayer)) {
+      bot.observe_round(roundInfo);
+      bot.draw_options = this._getDrawOptions();
+      bot.public_discard_pile = [...this.discardPile];
+      for (const opponent of this.players) {
+        if (opponent !== bot) bot.other_players[opponent.name].hand_count = opponent.hand.length;
       }
     }
   }
@@ -235,12 +236,7 @@ class YanivGame {
     const winner = this._checkEndOfGame();
 
     this._dealNewHand();
-    const roundInfo = this.players.map((p) => ({ name: p.name, score: p.score }));
-    for (const remainingPlayer of this.players) {
-      if (isAiPlayer(remainingPlayer)) {
-        remainingPlayer.observe_round(roundInfo);
-      }
-    }
+    this._observeRound();
 
     return [updateInfo, eliminatedPlayers, winner];
   }
@@ -275,12 +271,6 @@ class YanivGame {
     const firstDiscard = this.deck.pop();
     this.discardPile.push(firstDiscard);
     this.lastDiscard.push(firstDiscard);
-
-    for (const player of this.players) {
-      if (isAiPlayer(player)) {
-        player.draw_options.push(firstDiscard);
-      }
-    }
   }
 
   _dealNewHand() {

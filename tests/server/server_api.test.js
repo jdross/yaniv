@@ -12,6 +12,7 @@ const {
   pushState,
 } = require('../../server/src/server');
 const { Card } = require('../../server/src/card');
+const { YanivGame } = require('../../server/src/yaniv');
 
 beforeEach(() => {
   rooms.clear();
@@ -411,14 +412,73 @@ async function setupRace(aiDifficulty, botDraws, slamdownsAllowed = true) {
   return { room, drawer, next, pid, code };
 }
 
-for (const level of ['easy', 'hard']) {
+test('Expert bots have unique faces and names that stay consistent through a rematch', async () => {
+  const pid = 'owner';
+  const created = await callRoute('post', '/api/create', {
+    body: { name: 'NYX', pid, aiCount: 3, aiDifficulty: 'expert' },
+  });
+  const code = created.body.code;
+  const room = rooms.get(code);
+  const lobby = roomState(room, pid).members;
+  assert.equal(new Set(lobby.map(m => m.name.toLowerCase())).size, 4);
+  const bots = lobby.filter(m => m.isAi);
+  assert.equal(new Set(bots.map(m => m.portrait)).size, 3);
+  for (const bot of bots) {
+    assert.doesNotMatch(bot.name, /^AI /);
+    assert.ok(Number.isInteger(bot.portrait) && bot.portrait >= 0 && bot.portrait < 9);
+  }
+  await callRoute('post', '/api/start', { body: { code, pid } });
+  assert.deepEqual(roomState(room, pid).members, lobby);
+  assert.ok(room.game.players.slice(1).every(p => p.policy_id === 'v5'));
+  room.status = 'finished';
+  const rematch = await callRoute('post', '/api/playAgain', { body: { code, pid } });
+  const next = roomState(rooms.get(rematch.body.nextRoom), pid);
+  assert.deepEqual(next.members, lobby);
+  assert.equal(next.options.aiDifficulty, 'expert');
+});
+
+test('bots see the opening discard and restored public piles and hand sizes', async () => {
+  const pid = 'owner';
+  const created = await callRoute('post', '/api/create', { body: { name: 'Sam', pid, aiCount: 1 } });
+  const code = created.body.code;
+  await callRoute('post', '/api/start', { body: { code, pid } });
+  const game = rooms.get(code).game;
+  const [human, bot] = game.players;
+  assert.deepEqual(bot.draw_options, game.lastDiscard);
+  assert.deepEqual(bot.public_discard_pile, game.discardPile);
+  human.hand = [new Card(0), new Card(1), new Card(14)];
+  bot.hand = [new Card(24), new Card(27)];
+  game.deck = [new Card(17)];
+  game.discardPile = [new Card(19)];
+  game.lastDiscard = [...game.discardPile];
+  game.currentPlayerIndex = 0;
+  game.playTurn(human, { discard: human.hand.slice(0, 2), draw: 'deck' });
+  const restored = YanivGame.fromDict(game.toDict());
+  const observer = restored.players[1];
+  assert.deepEqual(observer.draw_options, game.lastDiscard);
+  assert.deepEqual(observer.public_discard_pile, game.discardPile);
+  assert.equal(observer.other_players.Sam.hand_count, 2);
+  assert.deepEqual(observer.other_players.Sam.known_cards, []);
+});
+
+test('ordinary AI turns leave time to read the previous move', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { room, drawer, next } = await setupRace('expert', false, false);
+  t.mock.timers.tick(1849);
+  assert.equal(room.game.getCurrentPlayer(), next);
+  t.mock.timers.tick(302);
+  assert.equal(room.game.getCurrentPlayer(), drawer);
+  assert.equal(room.lastTurn.player, next.name);
+});
+
+for (const [level, min, max] of [['easy', 1600, 2100], ['hard', 950, 1300], ['expert', 850, 1050]]) {
   test(`${level} AI leaves a human slam window and can block a late slam`, async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { room, drawer, next, pid, code } = await setupRace(level, false);
     const view = roomState(room, pid).game;
     assert.equal(view.canSlamdown, true);
     assert.equal(view.slamdownCard.rank, '6');
-    assert.ok(level === 'hard' ? view.slamdownMs > 900 && view.slamdownMs <= 1300 : view.slamdownMs > 1550);
+    assert.ok(view.slamdownMs > min - 50 && view.slamdownMs <= max);
     t.mock.timers.tick(500);
     const slam = await callRoute('post', '/api/action', { body: { code, pid, declareSlamdown: true } });
     assert.equal(slam.status, 200);
@@ -441,7 +501,7 @@ for (const level of ['easy', 'hard']) {
     const view = roomState(room, pid).game;
     assert.equal(view.isMyTurn, true);
     assert.equal(view.slamdownCard, null);
-    assert.ok(level === 'hard' ? view.slamdownMs > 1100 && view.slamdownMs <= 1500 : view.slamdownMs > 1750);
+    assert.ok(view.slamdownMs > min + 150 && view.slamdownMs <= max + 200);
     t.mock.timers.tick(650);
     const play = await callRoute('post', '/api/action', {
       body: { code, pid, discard: [next.hand[0].id], draw: 0, drawCardId: view.drawOptions[0].id },

@@ -1,13 +1,15 @@
 const { AIPlayerV3 } = require('./aiplayer_v3');
 const { AIPlayerV4 } = require('./aiplayer_v4');
+const { AIPlayerV5 } = require('./aiplayer_v5');
 
 const AI_DIFFICULTY = Object.freeze({
   EASY: 'easy',
   HARD: 'hard',
+  EXPERT: 'expert',
 });
 
 function normalizeAiDifficulty(rawAiDifficulty) {
-  return rawAiDifficulty === AI_DIFFICULTY.EASY ? AI_DIFFICULTY.EASY : AI_DIFFICULTY.HARD;
+  return Object.values(AI_DIFFICULTY).includes(rawAiDifficulty) ? rawAiDifficulty : AI_DIFFICULTY.HARD;
 }
 
 function createAIPlayer(name, options = null) {
@@ -16,12 +18,15 @@ function createAIPlayer(name, options = null) {
     typeof options === 'string' ? options : resolvedOptions.aiDifficulty,
   );
 
-  const player = aiDifficulty === AI_DIFFICULTY.EASY
-    ? new AIPlayerV3(name, resolvedOptions.rolloutSamples)
-    : new AIPlayerV4(name, resolvedOptions.rolloutSamples, resolvedOptions.learnedOptions);
+  const Policy = {
+    easy: AIPlayerV3,
+    hard: AIPlayerV4,
+    expert: AIPlayerV5,
+  }[aiDifficulty];
+  const player = new Policy(name, resolvedOptions.rolloutSamples, resolvedOptions.learnedOptions);
 
   player.aiDifficulty = aiDifficulty;
-  player.policy_id = aiDifficulty === AI_DIFFICULTY.EASY ? 'v3' : 'v4';
+  if (aiDifficulty === AI_DIFFICULTY.EASY) player.policy_id = 'v3';
   return player;
 }
 

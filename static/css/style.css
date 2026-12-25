@@ -35,10 +35,20 @@ body::before {
   position: fixed;
   inset: 0;
   background: url('/art/lagoon.webp') center / cover no-repeat;
+  background-image: image-set(url('/art/lagoon.avif') type('image/avif'), url('/art/lagoon.webp') type('image/webp'));
   z-index: -2;
 }
 @media (orientation: portrait) {
-  body::before { background-image: url('/art/lagoon-tall.webp'); }
+  body::before {
+    background-image: url('/art/lagoon-tall.webp');
+    background-image: image-set(url('/art/lagoon-tall.avif') type('image/avif'), url('/art/lagoon-tall.webp') type('image/webp'));
+  }
+}
+@media (orientation: portrait) and (max-width: 540px) {
+  body::before {
+    background-image: url('/art/lagoon-phone.webp');
+    background-image: image-set(url('/art/lagoon-phone.avif') type('image/avif'), url('/art/lagoon-phone.webp') type('image/webp'));
+  }
 }
 button, input, select { font: inherit; color: inherit; }
 button, a {
@@ -114,6 +124,11 @@ h3 { font-size: 1.4rem; color: var(--gold); margin: 18px 0 12px; }
 .avatar[data-seat="1"] { background-position: right top; }
 .avatar[data-seat="2"] { background-position: left bottom; }
 .avatar[data-seat="3"] { background-position: right bottom; }
+
+.avatar.bot { background-size: 300% 300%; }
+.avatar.easy { background-image: url('/art/crew-easy.webp'); border-color: #80ffdc; }
+.avatar.hard { background-image: url('/art/crew-hard.webp'); border-color: #ff926b; }
+.avatar.expert { background-image: url('/art/crew-expert.webp'); border-color: #e0adff; }
 
 .home-menu {
   display: flex;
@@ -348,6 +363,15 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 1px;
   border-color: #fff4bd;
   box-shadow: 0 2px #bd5a0d;
 }
+.levels span { height: auto; padding: 10px 2px 6px; gap: 6px; }
+.levels .avatar {
+  width: clamp(34px, 6dvh, 48px);
+  background-image: url('/art/levels.webp');
+  background-size: 300% 100%;
+  border-width: 2px;
+}
+.levels [value=hard] + span .avatar { background-position: center; }
+.levels [value=expert] + span .avatar { background-position: right; }
 .toggle { display: flex; justify-content: space-between; align-items: center; min-height: 44px; cursor: pointer; }
 .toggle input {
   appearance: none;

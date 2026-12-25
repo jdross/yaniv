@@ -11,7 +11,7 @@
 <body class="game-page">
   <p id="connection" role="status">Connecting…</p>
   <section id="join-screen" class="lobby hidden">
-    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <img class="room-logo" src="/art/title-mobile.webp" loading="lazy" width="768" height="384" alt="Yaniv">
     <div class="panel">
       <h2>Room <span id="join-code" class="room-code"></span></h2>
       <div id="join-players" class="lobby-players"></div>
@@ -31,7 +31,7 @@
   </section>
 
   <section id="lobby" class="lobby hidden">
-    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <img class="room-logo" src="/art/title-mobile.webp" loading="lazy" width="768" height="384" alt="Yaniv">
     <div class="panel">
       <div class="room-box">
         <div>Room code<strong id="lobby-code" class="room-code"></strong></div>
@@ -48,15 +48,18 @@
   <main id="board" class="board hidden">
     <header class="table-bar">
       <button class="round-btn" data-open="table-menu" aria-label="Game menu"><svg class="icon"><use href="/art/icons.svg#menu"/></svg></button>
-      <img src="/art/title.webp" alt="Yaniv">
+      <div class="table-title">
+        <img src="/art/title-small.webp" alt="Yaniv" loading="lazy">
+        <div id="feedback" role="status"></div>
+      </div>
       <button class="round-btn" id="sound" aria-label="Sound effects"><svg class="icon"><use href="/art/icons.svg#sound"/></svg></button>
     </header>
 
     <div class="felt">
       <div id="score-bar" class="opponents"></div>
-      <button id="latest" data-open="history">
+      <button id="latest" data-open="history" aria-label="Open turn history">
         <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#history"/></svg>
-        <span id="latest-text">Turn history</span>
+        <span id="latest-text" aria-live="polite">Turn history</span>
       </button>
 
       <div id="draw-section">
@@ -91,7 +94,7 @@
   </main>
 
   <section id="gameover" class="lobby hidden">
-    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <img class="room-logo" src="/art/title-mobile.webp" loading="lazy" width="768" height="384" alt="Yaniv">
     <div class="panel">
       <svg class="crown icon" aria-hidden="true"><use href="/art/icons.svg#crown"/></svg>
       <h2 id="winner-text"></h2>

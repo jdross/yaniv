@@ -18,6 +18,7 @@ function onState(s) {
   const newRound = s.lastRound && roundResultKey(s.lastRound) !== roundResultKey(prev?.lastRound);
   const newTurn = s.lastTurn && turnKey(s.lastTurn) !== turnKey(prev?.lastTurn);
   const dealing = prev?.status !== 'playing' || newRound;
+  if (newTurn || dealing) document.querySelector('.flying-card')?.remove();
   const changed = dealing || handKey(prev) !== handKey(s);
   const oldHand = getSelfHand(prev) || [];
   const hand = getSelfHand(s) || [];

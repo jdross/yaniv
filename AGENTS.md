@@ -14,8 +14,9 @@ This file is a practical guide for future coding agents working in this repo.
 
 - `server/src/server.js`: Express API, SSE, in-memory room state, optional Postgres persistence.
 - `server/src/yaniv.js`: Core game engine/rules.
-- `server/src/aiplayer.js`: AI difficulty selection (`easy` -> V3, `hard` -> V4).
-- `server/src/aiplayer_v4.js`: Strongest AI: learned actions + calibrated EV Yaniv calling.
+- `server/src/aiplayer.js`: AI difficulty selection (`easy` -> V3, `hard` -> V4, `expert` -> V5).
+- `server/src/aiplayer_v4.js`: Hard AI with learned actions and calibrated Yaniv calling.
+- `server/src/aiplayer_v5.js`: Expert weighs each possible unseen draw and upcoming call, and inherits V4’s declaration policy.
 - `server/src/aiplayer_learned.js`, `server/src/aiplayer_v3.js`, `server/src/aiplayer_base.js`: Prior AI tiers (V4 extends learned, which extends V3).
 - `server/src/aiplayer_legacy.js`: Legacy AI policy for benchmark comparisons.
 - `server/src/card.js`, `server/src/player.js`: Card and player models.
@@ -27,8 +28,7 @@ This file is a practical guide for future coding agents working in this repo.
   - `static/js/shared/pid.js`: Persistent local player ID key (`yanivPid`).
 - `tests/frontend/*.test.js`: Frontend logic tests.
 - `tests/server/*.test.js`: API/game integration tests.
-- `scripts/benchmark_ai_node.js`: Modern AI vs random benchmark.
-- `scripts/benchmark_compare.js`: Modern AI vs legacy AI benchmark.
+- `scripts/benchmark.js` compares policies, e.g. `node scripts/benchmark.js --players v5,v4 --games 100 --seed 42`.
 
 ## Quick Commands
 
@@ -59,6 +59,7 @@ From product copy and engine behavior:
 
 - Configured via `slamdownsAllowed` option.
 - Both humans and AI can slam down until the next play. The server schedules bot moves and sends remaining race time in `game.slamdownMs`.
+- Ordinary AI turns take 1.85–2.15 seconds. Human races use separate reaction times per level, with an extra 200 ms to block a bot.
 - Triggered after drawing from deck (not discard pile) when drawn card extends the just-discarded set/run.
 - Cannot slamdown your last card.
 
@@ -69,7 +70,7 @@ From product copy and engine behavior:
 - Server holds authoritative room/game state in memory (`rooms` map).
 - Each room includes:
   - `status`: `waiting | playing | finished`
-  - `members` with `pid`, `name`, `isAi`
+  - `members` with `pid`, `name`, `isAi`. Bot snapshots include a zero-based `portrait` index into the difficulty’s 3×3 sprite sheet
   - `game` (`YanivGame`) when active
   - UI fields: `lastTurn`, `lastRound`, `roundBannerTurnsLeft`, `nextRoom`, `options`
 
@@ -94,7 +95,7 @@ From product copy and engine behavior:
 
 All request/response JSON uses `camelCase`.
 
-- `POST /api/create` `{ name, pid, aiCount }`
+- `POST /api/create` `{ name, pid, aiCount, aiDifficulty? }`
 - `POST /api/join` `{ code, pid, name }`
 - `POST /api/leave` `{ code, pid }`
 - `GET /api/room/:code?pid=...`
@@ -117,8 +118,8 @@ All request/response JSON uses `camelCase`.
 
 ## AI and Benchmarks
 
-- Main AI API uses camelCase methods (`decideAction`, `shouldDeclareYaniv`, etc.).
-- Legacy AI exists only for comparison, but follows current naming style.
+- The engine calls `decide_action` and `should_declare_yaniv` on each AI policy.
+- Legacy AI exists only for comparison.
 - Benchmark scripts are safe places to evaluate behavior/perf after AI changes.
 
 ## Conventions and Guardrails

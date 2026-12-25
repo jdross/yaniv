@@ -12,6 +12,7 @@ const { AIPlayer: BaseAIPlayer } = require('../server/src/aiplayer_base');
 const { LegacyAIPlayer } = require('../server/src/aiplayer_legacy');
 const { AIPlayerV3 } = require('../server/src/aiplayer_v3');
 const { AIPlayerV4 } = require('../server/src/aiplayer_v4');
+const { AIPlayerV5 } = require('../server/src/aiplayer_v5');
 const { AIPlayerLearned } = require('../server/src/aiplayer_learned');
 
 function containsCard(cards, target) {
@@ -117,6 +118,7 @@ class AIPlayerV4Candidate extends AIPlayerV4 {
 
 const TimedV3AI = makeTimedPolicyClass(AIPlayerV3, 'v3');
 const TimedV4AI = makeTimedPolicyClass(AIPlayerV4, 'v4');
+const TimedV5AI = makeTimedPolicyClass(AIPlayerV5, 'v5');
 const TimedV4CalAI = makeTimedPolicyClass(AIPlayerV4Calibrated, 'v4cal');
 const TimedV4CandAI = makeTimedPolicyClass(AIPlayerV4Candidate, 'v4cand');
 const TimedLegacyAI = makeTimedPolicyClass(LegacyAIPlayer, 'legacy');
@@ -135,6 +137,12 @@ const POLICY_REGISTRY = {
     label: 'V4 (search)',
     create(name, rolloutSamples) {
       return new TimedV4AI(name, rolloutSamples);
+    },
+  },
+  v5: {
+    label: 'V5 (expert)',
+    create(name, rolloutSamples) {
+      return new TimedV5AI(name, rolloutSamples);
     },
   },
   v4cal: {
@@ -313,8 +321,8 @@ function runSingleGame({ player_ids, max_turns, seed, rollout_samples }) {
             successfulYanivCalls[currentPolicyId] += 1;
           }
 
-          if (info.reset_players) {
-            for (const player of info.reset_players) {
+          if (info.resetPlayers) {
+            for (const player of info.resetPlayers) {
               const resetPolicy = policyByName[player.name];
               if (resetPolicy) resets[resetPolicy] += 1;
             }
@@ -442,7 +450,7 @@ function summarizeResults(rawGames, playerIds) {
       decisions: latency[policyId].length,
       avg_ms: +average(latency[policyId]).toFixed(4),
       p95_ms: +percentile(latency[policyId], 0.95).toFixed(4),
-      max_ms: latency[policyId].length ? +Math.max(...latency[policyId]).toFixed(4) : 0,
+      max_ms: +latency[policyId].reduce((max, ms) => Math.max(max, ms), 0).toFixed(4),
     };
   }
 

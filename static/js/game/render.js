@@ -1,7 +1,14 @@
-// Seats are relative to this player, who always has the parrot.
+// People get a seat relative to the viewer. Bots keep their own portrait.
 function avatar(name) {
   const seats = state.members.filter(m => m.pid !== pid);
   const seat = seats.findIndex(m => m.name === name) + 1;
+  const member = seats[seat - 1];
+  if (member?.isAi) {
+    const tier = esc(state.options.aiDifficulty);
+    const i = member.portrait;
+    return `<span class="avatar bot ${tier}" role="img" aria-label="${tier} AI"
+      style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%"></span>`;
+  }
   return `<span class="avatar" data-seat="${seat}" aria-hidden="true"></span>`;
 }
 
@@ -133,18 +140,37 @@ function shortHtml(c) {
 
 function renderTurnLog(turn, newRound) {
   if (newRound) {
-    $turnLog.replaceChildren();
+    document.getElementById('feedback').replaceChildren();
     $latest.textContent = 'Turn history';
+    if ($turnLog.childElementCount && state.lastRound) {
+      const divider = document.createElement('p');
+      const round = state.lastRound;
+      divider.className = 'round-break';
+      divider.textContent = round.assaf
+        ? `${round.assaf.by} beat ${round.declarer}’s call · Assaf!`
+        : `${round.declarer} called Yaniv with ${round.declarerHandValue}`;
+      $turnLog.prepend(divider);
+    }
   }
   if (!turn) return;
-  const who = turn.player === getSelfPlayer()?.name ? 'You' : esc(turn.player);
+  const mine = turn.player === getSelfPlayer()?.name;
+  const who = mine ? 'You' : esc(turn.player);
   const cards = turn.discarded.map(shortHtml).join(' ');
-  const draw = turn.drawnCard ? shortHtml(turn.drawnCard) : 'deck';
+  const privateDraw = mine && getSelfHand().find(card => card.id === newCardId);
+  const draw = turn.drawnCard ? shortHtml(turn.drawnCard) + ' from pile'
+    : (privateDraw ? shortHtml(privateDraw) + ' ' : '') + 'from deck';
   const item = document.createElement('p');
-  item.innerHTML = turn.isSlamdown ? `${who} slammed ${cards}` : `${who} played ${cards} · drew ${draw}`;
-  $latest.innerHTML = item.innerHTML;
+  item.innerHTML = `<strong>${who}</strong> ` + (turn.isSlamdown
+    ? `slammed ${cards}`
+    : `played ${cards}<span class="draw-note"> · drew ${draw}</span>`);
+  const line = document.createElement('span');
+  line.innerHTML = item.innerHTML;
+  if (turn.discarded.length >= 3) line.className = 'combo';
+  if (!$latest.childElementCount) $latest.replaceChildren();
+  $latest.prepend(line);
+  if ($latest.childElementCount > 3) $latest.lastChild.remove();
   $turnLog.prepend(item);
-  if ($turnLog.children.length > 15) $turnLog.lastChild.remove();
+  while ($turnLog.childElementCount > 30) $turnLog.lastChild.remove();
 }
 
 function showRoundResult(round) {

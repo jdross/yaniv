@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#07385b">
   <title>Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
-  <link rel="preload" href="/art/title.webp" as="image">
 </head>
 <body class="home-page">
   <header class="hud">
@@ -24,7 +23,13 @@
   </header>
 
   <main class="home-menu">
-    <h1 class="logo"><img src="/art/title.webp" alt="Yaniv" width="1300" height="650" fetchpriority="high"></h1>
+    <h1 class="logo">
+      <picture>
+        <source media="(max-width: 540px)" srcset="/art/title-mobile.webp">
+        <img src="/art/title.webp" srcset="/art/title-mobile.webp 768w, /art/title.webp 1200w"
+          sizes="min(94vw, 72dvh, 650px)" alt="Yaniv" width="1200" height="600" fetchpriority="high">
+      </picture>
+    </h1>
     <nav class="menu-actions" aria-label="Play Yaniv">
       <a class="btn resume hidden" id="resume"></a>
       <button id="quick-play" class="btn gold" title="Start a game against AI opponents">
@@ -69,9 +74,10 @@
       </fieldset>
       <fieldset id="ai-level" class="hidden">
         <legend>Difficulty</legend>
-        <div class="choices">
-          <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
-          <label><input type="radio" name="level" value="hard" checked><span>Hard</span></label>
+        <div class="choices levels">
+          <label><input type="radio" name="level" value="easy"><span><i class="avatar" aria-hidden="true"></i>Easy</span></label>
+          <label><input type="radio" name="level" value="hard" checked><span><i class="avatar" aria-hidden="true"></i>Hard</span></label>
+          <label><input type="radio" name="level" value="expert"><span><i class="avatar" aria-hidden="true"></i>Expert</span></label>
         </div>
       </fieldset>
       <p class="hint">Invite friends with your room code. Up to 4 players.</p>
@@ -107,9 +113,10 @@
       </fieldset>
       <fieldset>
         <legend>Difficulty</legend>
-        <div class="choices">
-          <label><input type="radio" name="level" value="easy" checked><span>Easy</span></label>
-          <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+        <div class="choices levels">
+          <label><input type="radio" name="level" value="easy" checked><span><i class="avatar" aria-hidden="true"></i>Easy</span></label>
+          <label><input type="radio" name="level" value="hard"><span><i class="avatar" aria-hidden="true"></i>Hard</span></label>
+          <label><input type="radio" name="level" value="expert"><span><i class="avatar" aria-hidden="true"></i>Expert</span></label>
         </div>
       </fieldset>
       <button class="btn gold" type="button" data-close>Done</button>

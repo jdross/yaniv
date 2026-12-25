@@ -23,6 +23,7 @@ const app = express();
 app.use(express.json());
 
 const staticFolder = path.join(__dirname, '..', '..', 'static');
+app.use('/art', express.static(path.join(staticFolder, 'art'), { maxAge: '1d' }));
 app.use(express.static(staticFolder));
 
 const rooms = new Map();
@@ -31,6 +32,17 @@ const sseClients = new Map();
 const DB_URL = process.env.DATABASE_URL || 'postgresql://localhost/yaniv';
 const DEFAULT_PORT = 5174;
 const MAX_AI_PLAYERS = 3;
+// Portrait sheets are in reading order. The name survives reconnects and rematches.
+const BOT_NAMES = {
+  easy: ['Otis', 'Pip', 'Kiwi', 'Koa', 'Toby', 'Finn', 'Echo', 'Bao', 'Sunny'],
+  hard: ['Jax', 'Roxy', 'Patch', 'Rex', 'Bandit', 'Inky', 'Claw', 'Flint', 'Rio'],
+  expert: ['Nyx', 'Frost', 'Luna', 'Leo', 'Ember', 'Zara', 'Iris', 'Atlas', 'Jade'],
+};
+const REACTION_MS = {
+  easy: [1600, 2100],
+  hard: [950, 1300],
+  expert: [850, 1050],
+};
 const HEARTBEAT_INTERVAL_MS = 25000;
 const DEFAULT_ROOM_OPTIONS = Object.freeze({
   slamdownsAllowed: true,
@@ -228,10 +240,12 @@ function cardToDict(card) {
 }
 
 function roomState(room, pid = '') {
-  const members = room.members.map((member) => ({
+  const crew = BOT_NAMES[room.options.aiDifficulty];
+  const members = room.members.map((member, seat) => ({
     pid: member.pid,
     name: member.name,
     isAi: member.isAi,
+    portrait: member.isAi ? (crew.includes(member.name) ? crew.indexOf(member.name) : seat) : undefined,
   }));
 
   const memberByName = new Map();
@@ -450,18 +464,18 @@ function scheduleAi(room) {
   if (!isAiPlayer(current) && !isAiPlayer(slammer)) return;
 
   let slam = isAiPlayer(slammer);
-  let delay = 480 + Math.random() * 200;
+  let delay = crypto.randomInt(1850, 2151);
   if (slammer && isAiPlayer(current) && slam) {
-    // Two bots race each other without making the table wait for human input.
+    // Keep the normal reading time between plays when no human is racing.
     slam = Math.random() < 0.6;
   } else if (slammer) {
     const bot = slam ? slammer : current;
-    const hard = bot.aiDifficulty === AI_DIFFICULTY.HARD;
-    delay = hard ? 950 + Math.random() * 350 : 1600 + Math.random() * 500;
+    const [min, max] = REACTION_MS[bot.aiDifficulty];
+    delay = crypto.randomInt(min, max + 1);
     if (slam) delay += 200; // Blocking requires selecting and playing a discard.
     room.raceEndsAt = Date.now() + delay;
-  } else if (!room.lastTurn) {
-    delay = room.lastRound ? 1800 : 950;
+  } else if (!room.lastTurn && room.lastRound) {
+    delay = 3200;
   }
 
   room.aiTimer = setTimeout(async () => {
@@ -780,11 +794,12 @@ app.post('/api/create', async (req, res) => {
   }
 
   const members = [{ pid, name, isAi: false }];
+  const pool = BOT_NAMES[aiDifficulty].filter(bot => bot.toLowerCase() !== name.toLowerCase());
   for (let i = 0; i < aiCount; i += 1) {
-    members.push({ pid: `ai-${i}`, name: `AI ${i + 1}`, isAi: true });
+    const [bot] = pool.splice(crypto.randomInt(pool.length), 1);
+    members.push({ pid: randomPid(), name: bot, isAi: true });
   }
 
-  if (members.some(m => m.isAi && m.name === name)) return errorResponse(res, 'Choose a different player name');
   const code = generateUniqueCode();
 
   rooms.set(code, createRoom({
@@ -834,7 +849,9 @@ app.post('/api/join', async (req, res) => {
   }
   if (!room.members.some((member) => member.pid === pid)) {
     if (room.members.length >= 4) return errorResponse(res, 'Room is full');
-    if (room.members.some(m => m.name === name)) return errorResponse(res, 'Choose a different player name');
+    if (room.members.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+      return errorResponse(res, 'Choose a different player name');
+    }
     room.members.push({ pid, name, isAi: false });
   }
 
