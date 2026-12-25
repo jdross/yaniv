@@ -58,7 +58,7 @@ From product copy and engine behavior:
 ### Slamdown (optional rule)
 
 - Configured via `slamdownsAllowed` option.
-- Only available for human players (disabled for AI games by policy).
+- Both humans and AI can slam down until the next play. The server schedules bot moves and sends remaining race time in `game.slamdownMs`.
 - Triggered after drawing from deck (not discard pile) when drawn card extends the just-discarded set/run.
 - Cannot slamdown your last card.
 
@@ -101,7 +101,7 @@ All request/response JSON uses `camelCase`.
 - `POST /api/options` `{ code, pid, slamdownsAllowed }`
 - `POST /api/start` `{ code, pid, slamdownsAllowed? }`
 - `POST /api/action`
-  - Turn play: `{ code, pid, discard: number[], draw: 'deck' | number }`
+  - Turn play: `{ code, pid, discard: number[], draw: 'deck' | number, drawCardId?: number }`
   - Declare Yaniv: `{ code, pid, declareYaniv: true }`
   - Declare slamdown: `{ code, pid, declareSlamdown: true }`
 - `POST /api/playAgain` `{ code, pid }`

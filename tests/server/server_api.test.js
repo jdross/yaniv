@@ -8,6 +8,8 @@ const {
   registerSseClient,
   unregisterSseClient,
   applyYanivOutcome,
+  roomState,
+  pushState,
 } = require('../../server/src/server');
 const { Card } = require('../../server/src/card');
 
@@ -384,4 +386,91 @@ test('easy AI rooms instantiate v3 AI players and preserve difficulty on rematch
   assert.equal(nextRoom.options.aiDifficulty, 'easy');
   assert.equal(rematchAi.policy_id, 'v3');
   assert.equal(rematchAi.aiDifficulty, 'easy');
+});
+
+async function setupRace(aiDifficulty, botDraws, slamdownsAllowed = true) {
+  const pid = 'sam';
+  const create = await callRoute('post', '/api/create', {
+    body: { name: 'Sam', pid, aiCount: 1, aiDifficulty },
+  });
+  const code = create.body.code;
+  await callRoute('post', '/api/start', { body: { code, pid, slamdownsAllowed } });
+  const room = rooms.get(code);
+  const game = room.game;
+  const [human, bot] = game.players;
+  const drawer = botDraws ? bot : human;
+  const next = botDraws ? human : bot;
+  game.currentPlayerIndex = game.players.indexOf(drawer);
+  drawer.hand = [new Card('6', 'Hearts'), new Card('J', 'Diamonds')];
+  next.hand = [new Card('K', 'Clubs'), new Card('9', 'Hearts')];
+  game.deck = [new Card('3', 'Spades'), new Card('6', 'Spades')];
+  game.lastDiscard = [new Card('A', 'Clubs')];
+  game.discardPile = [...game.lastDiscard];
+  game.playTurn(drawer, { discard: [drawer.hand[0]], draw: 'deck' });
+  await pushState(code);
+  return { room, drawer, next, pid, code };
+}
+
+for (const level of ['easy', 'hard']) {
+  test(`${level} AI leaves a human slam window and can block a late slam`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { room, drawer, next, pid, code } = await setupRace(level, false);
+    const view = roomState(room, pid).game;
+    assert.equal(view.canSlamdown, true);
+    assert.equal(view.slamdownCard.rank, '6');
+    assert.ok(level === 'hard' ? view.slamdownMs > 900 && view.slamdownMs <= 1300 : view.slamdownMs > 1550);
+    t.mock.timers.tick(500);
+    const slam = await callRoute('post', '/api/action', { body: { code, pid, declareSlamdown: true } });
+    assert.equal(slam.status, 200);
+    assert.equal(drawer.hand.length, 1);
+    assert.equal(next.draw_options.length, 2);
+    assert.equal(room.game.getCurrentPlayer(), next);
+    t.mock.timers.tick(2400);
+    assert.equal(room.game.getCurrentPlayer(), drawer);
+
+    const late = await setupRace(level, false);
+    t.mock.timers.tick(2400);
+    const miss = await callRoute('post', '/api/action', { body: { code: late.code, pid, declareSlamdown: true } });
+    assert.equal(miss.status, 400);
+    assert.equal(late.drawer.hand.length, 2);
+  });
+
+  test(`${level} AI slam can be blocked or land without taking the human turn`, async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { room, drawer, next, pid, code } = await setupRace(level, true);
+    const view = roomState(room, pid).game;
+    assert.equal(view.isMyTurn, true);
+    assert.equal(view.slamdownCard, null);
+    assert.ok(level === 'hard' ? view.slamdownMs > 1100 && view.slamdownMs <= 1500 : view.slamdownMs > 1750);
+    t.mock.timers.tick(650);
+    const play = await callRoute('post', '/api/action', {
+      body: { code, pid, discard: [next.hand[0].id], draw: 0, drawCardId: view.drawOptions[0].id },
+    });
+    assert.equal(play.status, 200);
+    assert.equal(room.game.slamdownPlayer, null);
+    assert.equal(drawer.hand.length, 2);
+    t.mock.timers.tick(2500);
+    assert.equal(room.game.getCurrentPlayer(), next);
+
+    const late = await setupRace(level, true);
+    t.mock.timers.tick(2400);
+    assert.equal(late.room.lastTurn.isSlamdown, true);
+    assert.equal(late.drawer.hand.length, 1);
+    assert.equal(late.room.game.getCurrentPlayer(), late.next);
+    assert.equal(roomState(late.room, pid).game.slamdownMs, 0);
+  });
+}
+
+test('disabled slamdowns start no race and a stale pile pick leaves the hand intact', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { room, pid, code, next, drawer } = await setupRace('hard', true, false);
+  t.mock.timers.tick(3000);
+  assert.equal(roomState(room, pid).game.slamdownMs, 0);
+  assert.equal(drawer.hand.length, 2);
+  const stale = await callRoute('post', '/api/action', {
+    body: { code, pid, discard: [next.hand[0].id], draw: 0, drawCardId: 1 },
+  });
+  assert.equal(stale.status, 400);
+  assert.equal(next.hand.length, 2);
+  assert.equal(room.game.getCurrentPlayer(), next);
 });

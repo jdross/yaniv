@@ -1,104 +1,70 @@
-// State orchestration and startup.
-
+// Keep preselection and keyboard focus across opponent turns and SSE reconnects.
 function onState(s) {
   if (s.error) {
-    window.location.href = '/';
+    location.replace('/');
     return;
   }
   if (s.nextRoom) {
-    window.location.href = `/game/${s.nextRoom}`;
+    location.replace('/game/' + s.nextRoom);
     return;
   }
-
-  // Compare hands using an order-independent fingerprint so server-side sorting
-  // (startTurn) doesn't falsely look like a hand change. Only clear the
-  // pre-selection when the actual set of cards changes (cards played/drawn).
-  const oldHandKey = handKey(state);
-  const newHandKey = handKey(s);
-  let drawnCard = null;
-  if (newHandKey !== null && newHandKey !== prevHandKey) {
-    if (oldHandKey !== null && oldHandKey !== newHandKey) {
-      const prevIds = new Set((getSelfHand(state) ?? []).map(c => c.id));
-      drawnCard = (getSelfHand(s) ?? []).find(c => !prevIds.has(c.id)) ?? null;
-      newCardId = drawnCard ? drawnCard.id : null;
-    } else {
-      newCardId = null;
-    }
-    selectedCards = [];
-    prevHandKey = newHandKey;
-  }
-
-  // Draw animation — fires once per unique lastTurn when drawn from deck or pile.
-  if (s.lastTurn && s.status === 'playing') {
-    const t = s.lastTurn;
-    const animKey = [
-      t.player,
-      (t.discarded || []).map(c => c.id).sort((a, b) => a - b).join(','),
-      t.drawnFrom,
-      t.drawnCard ? t.drawnCard.id : '',
-    ].join('|');
-    if (animKey !== prevAnimTurnKey) {
-      const df = s.lastTurn.drawnFrom;
-      if (df === 'deck' || df === 'pile') {
-        const me = getSelfPlayer(s);
-        const isMyDraw = !!(me && me.name === s.lastTurn.player);
-        // Pile draw is always visible; deck draw is only known on your own turn.
-        const cardToShow = df === 'pile'
-          ? s.lastTurn.drawnCard
-          : (isMyDraw ? drawnCard : null);
-        animateCardDraw(isMyDraw, cardToShow, df === 'pile');
-      }
-    }
-    prevAnimTurnKey = animKey;
-  }
-
-  // Yaniv / Assaf announcement animation — guard against first-load replay.
-  if (s.lastRound) {
-    const r = s.lastRound;
-    const yanivKey = roundResultKey(r);
-    if (yanivKey !== prevYanivKey && state !== null) animateYaniv(s.lastRound);
-    prevYanivKey = yanivKey;
-  }
-
-  // Clear draw-source selection whenever it's not our turn.
-  if (!s.game?.isMyTurn) selectedDraw = null;
-
-  const roundKey = s.status === 'playing' ? roundResultKey(s.lastRound) : null;
-  if (roundKey !== activeRoundModalKey) {
-    activeRoundModalKey = roundKey;
-    dismissedRoundModalKey = null;
-  }
-  if (!roundKey) {
-    hideRoundResultModal();
-  } else if (dismissedRoundModalKey !== roundKey) {
-    showRoundResultModal(s.lastRound, s);
-  }
-
+  const prev = state;
   state = s;
   actionInFlight = false;
-  clearError();
+  hide($connection);
+  if (!s.members.some(m => m.pid === pid)) return showJoin(s);
+  if (s.status === 'waiting') return showLobby(s);
 
-  const isMember = s.members.some(m => m.pid === pid);
-  if (!isMember) {
-    showJoin(s);
-    return;
+  const newRound = s.lastRound && roundResultKey(s.lastRound) !== roundResultKey(prev?.lastRound);
+  const newTurn = s.lastTurn && turnKey(s.lastTurn) !== turnKey(prev?.lastTurn);
+  const dealing = prev?.status !== 'playing' || newRound;
+  const changed = dealing || handKey(prev) !== handKey(s);
+  const oldHand = getSelfHand(prev) || [];
+  const hand = getSelfHand(s) || [];
+  if (changed) {
+    selectedCards = [];
+    newCardId = !dealing ? hand.find(c => !oldHand.some(old => old.id === c.id))?.id : null;
   }
 
-  if (s.status === 'waiting') showLobby(s);
-  else if (s.status === 'finished') showGameOver(s);
-  else showBoard(s);
+  if (s.status === 'finished') {
+    if (localStorage.getItem('yanivRoom') === code) localStorage.removeItem('yanivRoom');
+    showGameOver(s);
+  } else {
+    localStorage.setItem('yanivRoom', code);
+    if (!s.game.isMyTurn || changed) selectedDraw = 'deck';
+    if (selectedDraw !== 'deck') {
+      const previousPick = prev.game.drawOptions[selectedDraw]?.id;
+      const index = s.game.drawOptions.findIndex(c => c.id === previousPick);
+      selectedDraw = index < 0 ? 'deck' : index;
+    }
+    if (s.game.slamdownMs) $roundResultModal.close();
+    if (newTurn || dealing) renderTurnLog(s.lastTurn, dealing);
+    showBoard(s, changed);
+    if (dealing && !newRound) animateDeal();
+    if (newTurn && !dealing) animateTurn(s.lastTurn, prev);
+  }
+  if (newRound && prev?.status === 'playing') {
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    showRoundResult(s.lastRound);
+  }
 }
 
-function initGameClient() {
-  bindEventHandlers();
+bindEventHandlers();
+$roundResultModal.onclose = () => {
+  if (state.status === 'playing') animateDeal();
+  else if (state.members.some(m => m.pid === pid && m.name === state.winner)) celebrate($gameover);
+};
 
-  // State is delivered exclusively via SSE. Browser auto-reconnects, and the
-  // server sends a fresh snapshot as the first message on every connection.
-  const es = new EventSource(`/api/events/${code}/${pid}`);
-  es.onmessage = (e) => {
-    onState(JSON.parse(e.data));
+function connect() {
+  const events = new EventSource(`/api/events/${code}/${encodeURIComponent(pid)}`);
+  events.onmessage = e => onState(JSON.parse(e.data));
+  events.onerror = () => {
+    $connection.textContent = 'Reconnecting…';
+    show($connection);
   };
-  es.onerror = () => { /* browser reconnects automatically */ };
+  return events;
 }
 
-initGameClient();
+let stream = connect();
+window.addEventListener('pagehide', () => stream.close());
+window.addEventListener('pageshow', e => { if (e.persisted) stream = connect(); });

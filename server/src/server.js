@@ -150,13 +150,6 @@ function normalizeRoomOptions(rawOptions = null) {
   };
 }
 
-function applySlamdownPolicy(options, hasAiPlayers) {
-  return {
-    ...options,
-    slamdownsAllowed: Boolean(options.slamdownsAllowed) && !hasAiPlayers,
-  };
-}
-
 function toWireRoomOptions(options = DEFAULT_ROOM_OPTIONS) {
   return {
     slamdownsAllowed: Boolean(options.slamdownsAllowed),
@@ -182,7 +175,8 @@ function createRoom({
     lastTurn: null,
     roundBannerTurnsLeft: 0,
     options: normalizeRoomOptions(options),
-    aiWorkerActive: false,
+    aiTimer: null,
+    raceEndsAt: 0,
     nextRoom: null,
   };
 }
@@ -276,6 +270,8 @@ function roomState(room, pid = '') {
       const [currentPlayer, drawOptions] = gameRef.startTurn();
       const me = pid ? memberByPid.get(pid) : null;
 
+      const canSlamdown = Boolean(room.options.slamdownsAllowed && me && gameRef.slamdownPlayer === me.name && gameRef.slamdownCard);
+      const isMyTurn = Boolean(me && currentPlayer.name === me.name);
       game = {
         players: gameRef.players.map((player) => {
           const humanMember = memberByName.get(player.name);
@@ -296,17 +292,13 @@ function roomState(room, pid = '') {
           return base;
         }),
         discardTop: gameRef.lastDiscard.map(cardToDict),
-        drawOptions: me && currentPlayer.name === me.name ? drawOptions.map(cardToDict) : [],
+        drawOptions: isMyTurn ? drawOptions.map(cardToDict) : [],
         currentPlayerName: currentPlayer.name,
-        isMyTurn: Boolean(me && currentPlayer.name === me.name),
+        isMyTurn,
         deckSize: gameRef.deck.length,
-        canSlamdown: Boolean(
-          me && gameRef.slamdownPlayer === me.name && gameRef.slamdownCard,
-        ),
-        slamdownCard:
-          me && gameRef.slamdownPlayer === me.name && gameRef.slamdownCard
-            ? cardToDict(gameRef.slamdownCard)
-            : null,
+        canSlamdown,
+        slamdownCard: canSlamdown ? cardToDict(gameRef.slamdownCard) : null,
+        slamdownMs: canSlamdown || isMyTurn ? Math.max(0, room.raceEndsAt - Date.now()) : 0,
         slamdownsAllowed: Boolean(room.options?.slamdownsAllowed),
       };
     }
@@ -443,67 +435,54 @@ function applyYanivOutcome(room, game, declarer) {
   return winner;
 }
 
-async function processAiTurns(code) {
-  while (true) {
-    const room = rooms.get(code);
-    if (!room || room.status !== 'playing' || !room.game) {
-      return;
-    }
+// One pending bot action per table. A human move replaces it synchronously,
+// including when the human plays before the previous bot can slam down.
+function scheduleAi(room) {
+  clearTimeout(room.aiTimer);
+  room.raceEndsAt = 0;
+  if (room.status !== 'playing') return;
 
-    const game = room.game;
-    const [currentPlayer, drawOptionsBefore] = game.startTurn();
-    if (!isAiPlayer(currentPlayer)) {
-      return;
-    }
+  const { game, code } = room;
+  const current = game.getCurrentPlayer();
+  const slammer = room.options.slamdownsAllowed && game.slamdownPlayer
+    ? game.players.find(p => p.name === game.slamdownPlayer)
+    : null;
+  if (!isAiPlayer(current) && !isAiPlayer(slammer)) return;
 
-    if (game.canDeclareYaniv(currentPlayer) && currentPlayer.should_declare_yaniv()) {
-      const winner = applyYanivOutcome(room, game, currentPlayer);
+  let slam = isAiPlayer(slammer);
+  let delay = 480 + Math.random() * 200;
+  if (slammer && isAiPlayer(current) && slam) {
+    // Two bots race each other without making the table wait for human input.
+    slam = Math.random() < 0.6;
+  } else if (slammer) {
+    const bot = slam ? slammer : current;
+    const hard = bot.aiDifficulty === AI_DIFFICULTY.HARD;
+    delay = hard ? 950 + Math.random() * 350 : 1600 + Math.random() * 500;
+    if (slam) delay += 200; // Blocking requires selecting and playing a discard.
+    room.raceEndsAt = Date.now() + delay;
+  } else if (!room.lastTurn) {
+    delay = room.lastRound ? 1800 : 950;
+  }
+
+  room.aiTimer = setTimeout(async () => {
+    if (rooms.get(code) !== room || room.status !== 'playing') return;
+    try {
+      if (slam) {
+        room.lastTurn = makeLastTurnSlamdown(slammer.name, game.performSlamdown(slammer));
+      } else {
+        const [player, options] = game.startTurn();
+        if (game.canDeclareYaniv(player) && player.should_declare_yaniv()) {
+          applyYanivOutcome(room, game, player);
+        } else {
+          const action = game.playTurn(player);
+          applyTurnOutcome(room, player.name, action.discard, action.draw, options);
+        }
+      }
       await pushState(code);
-      if (winner) {
-        return;
-      }
-      continue;
+    } catch (error) {
+      console.error(`[AI] action failed for ${code}:`, error);
     }
-
-    const action = game.playTurn(currentPlayer);
-    applyTurnOutcome(
-      room,
-      currentPlayer.name,
-      action.discard,
-      action.draw,
-      drawOptionsBefore,
-    );
-    await pushState(code);
-  }
-}
-
-async function aiWorkerLoop(code) {
-  try {
-    await processAiTurns(code);
-  } finally {
-    const room = rooms.get(code);
-    if (room) {
-      room.aiWorkerActive = false;
-    }
-  }
-}
-
-function startAiWorker(code) {
-  const room = rooms.get(code);
-  if (!room || room.aiWorkerActive) {
-    return;
-  }
-  room.aiWorkerActive = true;
-
-  setImmediate(() => {
-    aiWorkerLoop(code).catch((error) => {
-      console.error(`[AI] worker error for ${code}:`, error);
-      const activeRoom = rooms.get(code);
-      if (activeRoom) {
-        activeRoom.aiWorkerActive = false;
-      }
-    });
-  });
+  }, delay);
 }
 
 async function withDb(fn) {
@@ -732,6 +711,8 @@ async function broadcastRoomState(code) {
 }
 
 async function pushState(code) {
+  const room = rooms.get(code);
+  if (room) scheduleAi(room);
   await broadcastRoomState(code);
   await saveRoom(code);
 }
@@ -803,6 +784,7 @@ app.post('/api/create', async (req, res) => {
     members.push({ pid: `ai-${i}`, name: `AI ${i + 1}`, isAi: true });
   }
 
+  if (members.some(m => m.isAi && m.name === name)) return errorResponse(res, 'Choose a different player name');
   const code = generateUniqueCode();
 
   rooms.set(code, createRoom({
@@ -850,11 +832,9 @@ app.post('/api/join', async (req, res) => {
     }
     return errorResponse(res, 'Cannot join this room right now');
   }
-  if (room.members.filter((member) => !member.isAi).length >= 4) {
-    return errorResponse(res, 'Room is full');
-  }
-
   if (!room.members.some((member) => member.pid === pid)) {
+    if (room.members.length >= 4) return errorResponse(res, 'Room is full');
+    if (room.members.some(m => m.name === name)) return errorResponse(res, 'Choose a different player name');
     room.members.push({ pid, name, isAi: false });
   }
 
@@ -915,14 +895,7 @@ app.post('/api/options', async (req, res) => {
     return errorResponse(res, 'Only the room creator can change options');
   }
 
-  const hasAiPlayers = room.members.some((entry) => entry.isAi);
-  room.options = applySlamdownPolicy(
-    {
-      ...normalizeRoomOptions(room.options),
-      slamdownsAllowed: requestedSlamdowns,
-    },
-    hasAiPlayers,
-  );
+  room.options.slamdownsAllowed = requestedSlamdowns;
 
   await pushState(code);
   return res.json({ ok: true, options: toWireRoomOptions(room.options) });
@@ -940,20 +913,9 @@ app.post('/api/start', async (req, res) => {
     return errorResponse(res, 'Need at least 2 players');
   }
 
-  const hasAiPlayers = room.members.some((entry) => entry.isAi);
-  const requestedSlamdowns = parseSlamdownsAllowed(payload);
-  const explicitlySetSlamdowns =
-    Object.prototype.hasOwnProperty.call(payload, 'slamdownsAllowed');
-
-  room.options = applySlamdownPolicy(
-    {
-      ...normalizeRoomOptions(room.options),
-      slamdownsAllowed: explicitlySetSlamdowns
-        ? requestedSlamdowns
-        : Boolean(room.options?.slamdownsAllowed),
-    },
-    hasAiPlayers,
-  );
+  if (payload.slamdownsAllowed !== undefined) {
+    room.options.slamdownsAllowed = parseSlamdownsAllowed(payload);
+  }
 
   const players = room.members.map((member) => (
     member.isAi
@@ -973,7 +935,6 @@ app.post('/api/start', async (req, res) => {
   );
 
   await pushState(code);
-  startAiWorker(code);
   return res.json({ ok: true });
 });
 
@@ -1023,15 +984,13 @@ app.post('/api/action', async (req, res) => {
     return errorResponse(res, 'Not your turn');
   }
 
-  let shouldKickAi = false;
   if (payload.declareYaniv) {
     if (!game.canDeclareYaniv(currentPlayer)) {
       return errorResponse(res, 'Cannot declare Yaniv');
     }
 
-    const winner = applyYanivOutcome(room, game, currentPlayer);
+    applyYanivOutcome(room, game, currentPlayer);
     await pushState(code);
-    shouldKickAi = !winner;
   } else {
     const cardIds = payload.discard || [];
     if (!Array.isArray(cardIds)) {
@@ -1059,6 +1018,9 @@ app.post('/api/action', async (req, res) => {
     }
 
     const drawAction = parsedDraw.drawAction;
+    if (payload.drawCardId !== undefined && drawOptions[drawAction]?.id !== payload.drawCardId) {
+      return errorResponse(res, 'The pile changed. Choose a card again.');
+    }
     const drawOptionsBefore = [...drawOptions];
     try {
       game.playTurn(currentPlayer, { discard: discardCards, draw: drawAction });
@@ -1074,12 +1036,8 @@ app.post('/api/action', async (req, res) => {
       drawOptionsBefore,
     );
     await pushState(code);
-    shouldKickAi = true;
   }
 
-  if (shouldKickAi) {
-    startAiWorker(code);
-  }
   return res.json({ ok: true });
 });
 
@@ -1123,7 +1081,7 @@ app.post('/api/playAgain', async (req, res) => {
 
   await saveRoom(newCode);
   await pushState(code);
-  startAiWorker(newCode);
+  scheduleAi(rooms.get(newCode));
   return res.json({ nextRoom: newCode });
 });
 
@@ -1143,13 +1101,8 @@ async function initDb() {
     await loadRooms();
 
     console.log(`[DB] Initialised — ${rooms.size} room(s) restored`);
-    for (const [code, room] of rooms.entries()) {
-      if (room.status === 'playing' && room.game) {
-        const currentPlayer = room.game.getCurrentPlayer();
-        if (isAiPlayer(currentPlayer)) {
-          startAiWorker(code);
-        }
-      }
+    for (const room of rooms.values()) {
+      if (room.game) scheduleAi(room);
     }
   } catch (error) {
     console.log(`[DB] Init failed — running without persistence: ${error.message || error}`);

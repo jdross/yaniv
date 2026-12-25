@@ -60,17 +60,18 @@
     discardChecker.querySelectorAll('.select-card').forEach((node) => {
       const id = Number.parseInt(node.dataset.id || '-1', 10);
       node.classList.toggle('selected', selected.has(id));
+      node.setAttribute('aria-pressed', String(selected.has(id)));
     });
 
     if (selectedCards.length === 0) {
-      setResult(discardResult, 'neutral', 'Pick card(s) to test.');
+      setResult(discardResult, 'neutral', 'Select one or more cards.');
       return;
     }
 
     const result = logic.validateDiscard(selectedCards);
     if (!result.valid) {
       const reason = result.reason || 'Invalid discard.';
-      setResult(discardResult, 'bad', `Nope: ${reason}`);
+      setResult(discardResult, 'bad', reason);
       return;
     }
 
@@ -168,7 +169,7 @@
     roundPoints.value = String(gained);
 
     const subtotal = current + gained;
-    const resetApplies = subtotal === 50 || subtotal === 100;
+    const resetApplies = gained > 0 && (subtotal === 50 || subtotal === 100);
     const finalScore = resetApplies ? subtotal - 50 : subtotal;
 
     if (finalScore > 100) {

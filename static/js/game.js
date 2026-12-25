@@ -5,6 +5,7 @@
   window.__yanivSplitClientLoaded = true;
 
   const scripts = [
+    '/js/shared/ui.js',
     '/js/game/core.js',
     '/js/game/animations.js',
     '/js/game/render.js',

@@ -3,41 +3,12 @@ const code = location.pathname.split('/').pop().toLowerCase();
 const pid = getYanivPid();
 const { sortHand, suitSymbol, cardColor, validateDiscard } = window.YanivGameLogic;
 
-const UI_TEXT = {
-  turnPrompt: 'Your turn. Select cards to discard and where to draw.',
-  waitingHand: '<span style="opacity:.5;font-size:.85rem">Waiting for your hand…</span>',
-};
-
-const DRAW_ANIMATION = {
-  durationMs: 950,
-  moveEase: 'cubic-bezier(0.22, 0, 0.86, 1)',
-  fadeEase: 'cubic-bezier(0.55, 0, 1, 1)',
-};
-
 let state = null;
 let selectedCards = [];
-let selectedDraw = null;
-// ⚠️  DEDUP KEYS — canonical strings, NOT JSON.stringify()
-//
-// State arrives from two sources:
-//   • SSE  — serialised from the in-memory Python dict (insertion-order keys)
-//   • Poll — deserialised from a Postgres JSONB column (keys reordered
-//            alphabetically by the DB engine)
-//
-// JSON.stringify() is key-order-sensitive, so the same logical object
-// produces different strings depending on its source. Every dedup key
-// below must therefore be built by extracting named fields in a fixed,
-// explicit order — never by stringifying the whole object.
-let prevTurnKey = null; // fingerprint of the last rendered turn
-let prevRoundKey = null; // fingerprint of the last rendered round banner
-let prevAnimTurnKey = null; // lastTurn key we've already animated
-let prevYanivKey = null; // lastRound key we've already announced
-let prevHandKey = null; // hand fingerprint we've already highlighted
-let activeRoundModalKey = null;
-let dismissedRoundModalKey = null;
-
-let actionInFlight = false; // true while a play/yaniv POST is in-flight
-let newCardId = null; // id of the card just drawn (highlighted briefly)
+let selectedDraw = 'deck';
+let actionInFlight = false;
+let newCardId = null;
+let errorTimeout;
 
 // ── DOM refs ──────────────────────────────────────────────────────────────────
 const $joinScreen = document.getElementById('join-screen');
@@ -63,7 +34,10 @@ const $slamdownsCheckbox = document.getElementById('slamdowns-checkbox');
 const $scoreBar = document.getElementById('score-bar');
 const $turnLog = document.getElementById('turn-log');
 const $turnStatus = document.getElementById('turn-status');
-const $drawSection = document.getElementById('draw-section');
+const $instruction = document.getElementById('instruction');
+const $timer = document.getElementById('timer');
+const $connection = document.getElementById('connection');
+const $latest = document.getElementById('latest-text');
 const $drawOptions = document.getElementById('draw-options');
 const $deckBtn = document.getElementById('deck-btn');
 const $deckSizeLabel = document.getElementById('deck-size-label');
@@ -73,7 +47,6 @@ const $handValue = document.getElementById('hand-value');
 const $yanivBtn = document.getElementById('yaniv-btn');
 const $slamdownBtn = document.getElementById('slamdown-btn');
 const $playBtn = document.getElementById('play-btn');
-const $lobbyOptions = document.getElementById('lobby-options');
 const $gameError = document.getElementById('game-error');
 const $winnerText = document.getElementById('winner-text');
 const $finalScores = document.getElementById('final-scores');
@@ -112,48 +85,25 @@ function showScreen(activeScreen) {
   });
 }
 
-function isRoundResultModalOpen() {
-  return !$roundResultModal.classList.contains('hidden');
+// Field order can differ between SSE snapshots and restored JSONB.
+function turnKey(turn) {
+  if (!turn) return null;
+  return [turn.player, turn.discarded.map(c => c.id).join(','), turn.drawnFrom, turn.drawnCard?.id].join('|');
 }
 
-function isLikelyTouchDevice() {
-  return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-}
-
-function showRoundResultModal(round, currentState) {
-  if (!round) return;
-  $roundResultContent.innerHTML = formatRoundResultModal(round, currentState);
-  const continueLabel = currentState?.status === 'finished' ? 'View Final Standings' : 'Next Turn';
-  $roundResultContinue.textContent = isLikelyTouchDevice()
-    ? continueLabel
-    : `${continueLabel} (Enter)`;
-  show($roundResultModal);
-  $roundResultModal.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('round-modal-open');
-}
-
-function hideRoundResultModal() {
-  hide($roundResultModal);
-  $roundResultModal.setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('round-modal-open');
-}
-
-function dismissRoundResultModal() {
-  if (activeRoundModalKey) dismissedRoundModalKey = activeRoundModalKey;
-  hideRoundResultModal();
-}
-
-function resetRoundResultState() {
-  hideRoundResultModal();
-  activeRoundModalKey = null;
-  dismissedRoundModalKey = null;
+function handTotal(hand) {
+  return hand.reduce((sum, c) => sum + c.value, 0);
 }
 
 function esc(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function show(el) { el.classList.remove('hidden'); }
 function hide(el) { el.classList.add('hidden'); }
-function showError(msg) { $gameError.textContent = msg; }
+function showError(msg) {
+  clearTimeout(errorTimeout);
+  $gameError.textContent = msg;
+  errorTimeout = setTimeout(clearError, 3200);
+}
 function clearError() { $gameError.textContent = ''; }

@@ -2,147 +2,122 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07385b">
   <title>Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="preload" href="/art/title.webp" as="image">
 </head>
 <body class="home-page">
-  <div class="home-container">
-    <header>
-      <h1 class="logo">Yaniv</h1>
-      <p class="tagline">The fast-paced card game</p>
-    </header>
+  <header class="hud">
+    <button class="profile" data-open="profile" aria-label="Edit player name">
+      <span class="avatar"></span>
+      <span id="player-name">Guest</span>
+      <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#edit"/></svg>
+    </button>
+    <button class="round-btn" id="sound" aria-label="Sound effects" title="Sound effects">
+      <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#sound"/></svg>
+    </button>
+    <button class="round-btn" data-open="settings" aria-label="Settings" title="Settings">
+      <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#settings"/></svg>
+    </button>
+  </header>
 
-    <section class="howto-link-box">
-      <a href="/how-to.html" class="btn btn-secondary howto-link-btn">How to Play</a>
-    </section>
+  <main class="home-menu">
+    <h1 class="logo"><img src="/art/title.webp" alt="Yaniv" width="1300" height="650" fetchpriority="high"></h1>
+    <nav class="menu-actions" aria-label="Play Yaniv">
+      <a class="btn resume hidden" id="resume"></a>
+      <button id="quick-play" class="btn gold" title="Start a game against AI opponents">
+        <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#play"/></svg>Quick Play
+      </button>
+      <button data-open="create" class="btn">
+        <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#plus"/></svg>Create Room
+      </button>
+      <button data-open="join" class="btn teal">
+        <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#join"/></svg>Join Room
+      </button>
+      <a href="/how-to.html" class="guide-link">
+        <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#book"/></svg>How to Play
+      </a>
+    </nav>
+    <p id="home-error" class="error-msg" role="alert"></p>
+  </main>
 
-    <div class="panels">
-      <div class="panel">
-        <h2>Create Game</h2>
-        <div class="form-group">
-          <label for="create-name">Your name</label>
-          <input id="create-name" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off">
-        </div>
-        <div class="form-group">
-          <label for="ai-count-options">AI opponents</label>
-          <div id="ai-count-options" class="ai-count-toggle" role="group" aria-label="AI opponents">
-            <button type="button" class="ai-count-option active" data-value="0" aria-pressed="true">None</button>
-            <button type="button" class="ai-count-option" data-value="1" aria-pressed="false">1</button>
-            <button type="button" class="ai-count-option" data-value="2" aria-pressed="false">2</button>
-            <button type="button" class="ai-count-option" data-value="3" aria-pressed="false">3</button>
-          </div>
-          <div class="ai-hint">Total players capped at 4</div>
-        </div>
-        <div id="ai-difficulty-group" class="form-group hidden">
-          <label for="ai-difficulty-toggle">AI level</label>
-          <div class="ai-difficulty-row">
-            <span class="ai-difficulty-emoji" aria-hidden="true">🧠</span>
-            <label class="ai-switch" for="ai-difficulty-toggle">
-              <input id="ai-difficulty-toggle" type="checkbox" checked>
-              <span class="ai-switch-track" aria-hidden="true"></span>
-              <span class="sr-only">Toggle AI level between Easy and Hard</span>
-            </label>
-            <span class="ai-difficulty-emoji" aria-hidden="true">🧠🧠🧠</span>
-          </div>
-        </div>
-        <button id="create-btn" class="btn btn-primary">Create Game</button>
-        <p id="create-error" class="error-msg"></p>
-      </div>
+  <dialog id="profile" aria-labelledby="profile-title" class="panel">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="profile-title">Player name</h2>
+    <form>
+      <label>Your name<input name="player" maxlength="20" required placeholder="Enter your name" autocomplete="nickname"></label>
+      <button class="btn gold">Save</button>
+      <p class="error-msg" role="alert"></p>
+    </form>
+  </dialog>
 
-      <div class="panel">
-        <h2>Join Game</h2>
-        <div class="form-group">
-          <label for="join-name">Your name</label>
-          <input id="join-name" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off">
+  <dialog id="create" aria-labelledby="create-title" class="panel">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="create-title">Create Room</h2>
+    <form>
+      <label>Your name<input id="create-name" name="player" maxlength="20" required placeholder="Enter your name" autocomplete="nickname"></label>
+      <fieldset>
+        <legend>AI opponents</legend>
+        <div class="choices">
+          <label><input type="radio" name="count" value="0" checked><span>None</span></label>
+          <label><input type="radio" name="count" value="1"><span>1</span></label>
+          <label><input type="radio" name="count" value="2"><span>2</span></label>
+          <label><input type="radio" name="count" value="3"><span>3</span></label>
         </div>
-        <div class="form-group">
-          <label for="join-code">Room code</label>
-          <input id="join-code" type="text" maxlength="5" placeholder="abcde" autocomplete="off" class="code-input">
+      </fieldset>
+      <fieldset id="ai-level" class="hidden">
+        <legend>Difficulty</legend>
+        <div class="choices">
+          <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+          <label><input type="radio" name="level" value="hard" checked><span>Hard</span></label>
         </div>
-        <button id="join-btn" class="btn btn-secondary">Join Game</button>
-        <p id="join-error" class="error-msg"></p>
-      </div>
-    </div>
-  </div>
+      </fieldset>
+      <p class="hint">Invite friends with your room code. Up to 4 players.</p>
+      <button id="create-btn" class="btn gold">Create Room</button>
+      <p class="error-msg" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="join" aria-labelledby="join-title" class="panel">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="join-title">Join Room</h2>
+    <form>
+      <label>Your name<input id="join-name" name="player" maxlength="20" required placeholder="Enter your name" autocomplete="nickname"></label>
+      <label>Room code<input id="join-code" name="room" class="code-input" required placeholder="ABCDE" minlength="5" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <button id="join-btn" class="btn gold">Join Room</button>
+      <p class="error-msg" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="settings-title" class="panel">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="settings-title">Settings</h2>
+    <label class="toggle">Reduce motion<input type="checkbox" id="reduce-motion"></label>
+    <h3>Quick Play</h3>
+    <form>
+      <fieldset>
+        <legend>AI opponents</legend>
+        <div class="choices">
+          <label><input type="radio" name="count" value="1"><span>1</span></label>
+          <label><input type="radio" name="count" value="2" checked><span>2</span></label>
+          <label><input type="radio" name="count" value="3"><span>3</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Difficulty</legend>
+        <div class="choices">
+          <label><input type="radio" name="level" value="easy" checked><span>Easy</span></label>
+          <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+        </div>
+      </fieldset>
+      <button class="btn gold" type="button" data-close>Done</button>
+    </form>
+  </dialog>
 
   <script src="/js/shared/pid.js"></script>
-  <script>
-    const pid = getYanivPid();
-
-    // Pre-fill name from last used (per PID); user can still change it
-    const lastName = localStorage.getItem('yanivName');
-    if (lastName) {
-      document.getElementById('create-name').value = lastName;
-      document.getElementById('join-name').value = lastName;
-    }
-
-    const aiCountOptionEls = Array.from(document.querySelectorAll('.ai-count-option'));
-    const aiDifficultyGroupEl = document.getElementById('ai-difficulty-group');
-    const aiDifficultyToggleEl = document.getElementById('ai-difficulty-toggle');
-    let selectedAiCount = 0;
-
-    function setAiCount(value) {
-      selectedAiCount = value;
-      aiDifficultyGroupEl.classList.toggle('hidden', value === 0);
-      aiCountOptionEls.forEach((optionEl) => {
-        const isActive = parseInt(optionEl.dataset.value, 10) === value;
-        optionEl.classList.toggle('active', isActive);
-        optionEl.setAttribute('aria-pressed', String(isActive));
-      });
-    }
-
-    aiCountOptionEls.forEach((optionEl) => {
-      optionEl.addEventListener('click', () => {
-        setAiCount(parseInt(optionEl.dataset.value, 10));
-      });
-    });
-
-    setAiCount(selectedAiCount);
-
-    document.getElementById('create-btn').addEventListener('click', async () => {
-      const name = document.getElementById('create-name').value.trim();
-      const aiDifficulty = aiDifficultyToggleEl.checked ? 'hard' : 'easy';
-      if (!name) { document.getElementById('create-error').textContent = 'Enter your name'; return; }
-      const res = await fetch('/api/create', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({name, aiCount: selectedAiCount, aiDifficulty, pid})
-      });
-      const data = await res.json();
-      if (data.error) { document.getElementById('create-error').textContent = data.error; return; }
-      if (data.pid) localStorage.setItem('yanivPid', data.pid); // sync with server
-      localStorage.setItem('yanivName', name);
-      window.location.href = `/game/${data.code}`;
-    });
-
-    document.getElementById('join-btn').addEventListener('click', async () => {
-      const name = document.getElementById('join-name').value.trim();
-      const code = document.getElementById('join-code').value.trim().toLowerCase();
-      if (!name) { document.getElementById('join-error').textContent = 'Enter your name'; return; }
-      if (!code) { document.getElementById('join-error').textContent = 'Enter room code'; return; }
-      const res = await fetch('/api/join', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({name, code, pid})
-      });
-      const data = await res.json();
-      if (data.error) { document.getElementById('join-error').textContent = data.error; return; }
-      if (data.pid) localStorage.setItem('yanivPid', data.pid); // sync with server
-      localStorage.setItem('yanivName', name);
-      window.location.href = `/game/${code}`;
-    });
-
-    // allow enter key in join code field
-    document.getElementById('join-code').addEventListener('keydown', e => {
-      if (e.key === 'Enter') document.getElementById('join-btn').click();
-    });
-    document.getElementById('create-name').addEventListener('keydown', e => {
-      if (e.key === 'Enter') document.getElementById('create-btn').click();
-    });
-    document.getElementById('join-name').addEventListener('keydown', e => {
-      if (e.key === 'Enter') document.getElementById('join-btn').click();
-    });
-  </script>
+  <script src="/js/shared/ui.js"></script>
+  <script src="/js/home.js"></script>
 </body>
 </html>

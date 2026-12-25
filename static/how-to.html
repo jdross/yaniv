@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07385b">
   <title>How to Play Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/how-to.css">
@@ -10,13 +11,13 @@
 <body class="howto-page">
   <main class="howto-wrap">
     <header class="howto-hero">
-      <a class="back-link" href="/">Back to home</a>
+      <a class="back-link" href="/">‹ Main menu</a>
       <h1>How to Play Yaniv</h1>
-      <p class="hero-sub">Quick guide for your first game.</p>
+      <p class="hero-sub">Start with five cards. Win by being the last player left.</p>
       <div class="quick-rules">
-        <div><strong>Goal:</strong> keep your score low.</div>
-        <div><strong>Your turn:</strong> discard, then draw.</div>
-        <div><strong>Say Yaniv:</strong> only at 5 points or less.</div>
+        <div><strong>Keep your score low.</strong> Over 100 puts you out.</div>
+        <div><strong>On your turn,</strong> discard and draw.</div>
+        <div><strong>Call Yaniv</strong> at 5 points or less.</div>
       </div>
     </header>
 
@@ -24,13 +25,13 @@
       <h2>1. What You Do Each Turn</h2>
       <ol class="steps">
         <li>
-          <strong>Discard cards.</strong> You can play one card, a set, or a run.
+          <strong>Discard cards.</strong> Tap one card, a set, or a run. Tap again to undo. You can select cards during someone else’s turn.
         </li>
         <li>
-          <strong>Draw one card.</strong> Take from the deck or from the discard pile choices.
+          <strong>Draw one card.</strong> The deck is selected for you. Tap a face-up card to take it instead. From a run, only the ends are available.
         </li>
         <li>
-          <strong>Check your total.</strong> If your hand is 5 or less, you can call Yaniv.
+          <strong>Tap Play Turn.</strong> Your hand total updates as the new card lands. Aces count as 1, number cards at face value, J/Q/K as 10, and jokers as 0.
         </li>
       </ol>
     </section>
@@ -77,8 +78,8 @@
     <section class="guide-section" id="yaniv-assaf">
       <h2>3. Calling Yaniv</h2>
       <p class="section-copy">
-        You can call Yaniv only when your hand is 5 or less.
-        If someone else has the same or lower total, you get +30 points (Assaf).
+        At the start of your turn, call Yaniv instead of playing if your hand is 5 or less. A successful call ends the round and everyone else adds their hand value to their score.
+        If someone ties or beats you, only you get 30 points. That’s an Assaf.
       </p>
       <div class="tool two-col">
         <div>
@@ -96,7 +97,7 @@
     <section class="guide-section" id="scoring">
       <h2>4. Score Rules</h2>
       <ul class="rules-list">
-        <li>After each round, add points to your score.</li>
+        <li>Hand points change as you play. Only the round result affects your score.</li>
         <li>If you land exactly on 50 or 100, subtract 50.</li>
         <li>If your score goes over 100, you are out.</li>
       </ul>
@@ -114,23 +115,21 @@
     </section>
 
     <section class="guide-section" id="slamdown">
-      <h2>5. Optional Move: Slamdown</h2>
+      <h2>5. Slamdowns</h2>
       <p class="section-copy">
-        Some games use Slamdown. If your game has it, here is the simple version:
+        If a deck draw matches your discard or extends your run, tap the glowing card or
+        <strong>Slamdown!</strong> before the next player acts. You can’t slam your last card.
       </p>
       <ul class="rules-list">
-        <li>Play your discard, then draw from the deck.</li>
-        <li>If the drawn card continues your discard, you can slam it down right away.</li>
-        <li>You cannot slamdown your last card.</li>
-        <li>Slamdown is only for human-only games.</li>
+        <li>Discard 5♥ and draw 5♣. Slam the 5♣ to get rid of both.</li>
+        <li>To block an opponent, play your turn before they slam. Select your cards early to save time.</li>
+        <li>Against AI, watch the countdown. Easy gives you more time than Hard. With friends, the next play closes the window.</li>
+        <li>The room creator can turn slamdowns off before the deal.</li>
       </ul>
-      <p class="section-copy">
-        Example: you play 5♥ 6♥, draw 7♥, then slam down 7♥.
-      </p>
     </section>
 
     <footer class="howto-footer">
-      <a href="/" class="btn btn-primary">Start a game</a>
+      <a href="/" class="btn gold">Start a game</a>
     </footer>
   </main>
 

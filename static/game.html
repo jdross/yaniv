@@ -2,134 +2,135 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Yaniv</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07385b">
+  <title>Yaniv · Game</title>
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/game.css">
 </head>
 <body class="game-page">
-
-  <!-- JOIN (shown when visiting a room you're not a member of) -->
-  <div id="join-screen" class="lobby hidden">
-    <div class="lobby-inner">
-      <h1 class="logo">Yaniv</h1>
-      <div class="room-code-box">
-        <span class="room-code-label">Room code</span>
-        <span id="join-code" class="room-code"></span>
-      </div>
+  <p id="connection" role="status">Connecting…</p>
+  <section id="join-screen" class="lobby hidden">
+    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <div class="panel">
+      <h2>Room <span id="join-code" class="room-code"></span></h2>
       <div id="join-players" class="lobby-players"></div>
-      <div id="join-form" class="">
-        <div class="form-group" style="text-align:left">
-          <label for="join-name-input">Your name</label>
-          <input id="join-name-input" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off">
-        </div>
-        <button id="join-btn" class="btn btn-primary btn-large">Join Game</button>
+      <div id="join-form">
+        <label>Your name<input id="join-name-input" maxlength="20" placeholder="Enter your name" autocomplete="nickname"></label>
+        <button id="join-btn" class="btn gold">Join Room</button>
       </div>
       <div id="join-claim-form" class="hidden">
-        <div class="form-group" style="text-align:left">
-          <label for="join-player-select">Play as</label>
-          <select id="join-player-select"></select>
-        </div>
-        <button id="join-claim-btn" class="btn btn-primary btn-large">Play as Selected Player</button>
+        <label>Play as<select id="join-player-select"></select></label>
+        <button id="join-claim-btn" class="btn gold">Rejoin Game</button>
       </div>
-      <p id="join-full-msg" class="join-full-msg hidden">This room is full (4 players). You can watch but not join.</p>
-      <p id="join-started-msg" class="join-full-msg hidden">This game has finished. You can watch results but not join.</p>
-      <p id="join-error" class="error-msg"></p>
+      <p id="join-full-msg" class="hint hidden">This room is full.</p>
+      <p id="join-started-msg" class="hint hidden"></p>
+      <p id="join-error" class="error-msg" role="alert"></p>
+      <a class="text-btn" href="/">Back to menu</a>
     </div>
-  </div>
+  </section>
 
-  <!-- LOBBY -->
-  <div id="lobby" class="lobby hidden">
-    <div class="lobby-inner">
-      <h1 class="logo">Yaniv</h1>
-      <div class="room-code-box">
-        <span class="room-code-label">Room code</span>
-        <span id="lobby-code" class="room-code"></span>
-      </div>
-      <div class="share-link-row">
-        <button id="share-btn" class="share-btn">Copy link</button>
+  <section id="lobby" class="lobby hidden">
+    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <div class="panel">
+      <div class="room-box">
+        <div>Room code<strong id="lobby-code" class="room-code"></strong></div>
+        <button id="share-btn" class="btn">Copy link</button>
       </div>
       <div id="lobby-players" class="lobby-players"></div>
-      <button id="start-btn" class="btn btn-primary btn-large">Start Game</button>
-      <div id="lobby-options" class="lobby-options hidden">
-        <label class="option-toggle">
-          <input type="checkbox" id="slamdowns-checkbox">
-          Allow Slamdowns
-        </label>
-      </div>
-      <p id="lobby-error" class="error-msg"></p>
+      <label id="lobby-options" class="toggle">Allow slamdowns<input type="checkbox" id="slamdowns-checkbox"></label>
+      <button id="start-btn" class="btn gold">Start Game</button>
+      <p id="lobby-error" class="error-msg" role="alert"></p>
+      <button id="leave-btn" class="text-btn">Leave room</button>
     </div>
-  </div>
+  </section>
 
-  <!-- GAME BOARD -->
-  <div id="board" class="board hidden">
-    <!-- Scores -->
-    <div class="score-bar" id="score-bar"></div>
+  <main id="board" class="board hidden">
+    <header class="table-bar">
+      <button class="round-btn" data-open="table-menu" aria-label="Game menu"><svg class="icon"><use href="/art/icons.svg#menu"/></svg></button>
+      <img src="/art/title.webp" alt="Yaniv">
+      <button class="round-btn" id="sound" aria-label="Sound effects"><svg class="icon"><use href="/art/icons.svg#sound"/></svg></button>
+    </header>
 
-    <!-- Turn log (last 3 plays, animated) -->
-    <div id="turn-log" class="turn-log"></div>
+    <div class="felt">
+      <div id="score-bar" class="opponents"></div>
+      <button id="latest" data-open="history">
+        <svg class="icon" aria-hidden="true"><use href="/art/icons.svg#history"/></svg>
+        <span id="latest-text">Turn history</span>
+      </button>
 
-    <!-- Turn status -->
-    <div id="turn-status" class="turn-status"></div>
-
-    <!-- Draw section — always visible; interactive only on your turn -->
-    <div id="draw-section" class="draw-section">
-      <div class="draw-section-inner">
+      <div id="draw-section">
         <div class="draw-group">
-          <div class="section-label">Deck</div>
-          <div id="deck-btn" class="draw-choice deck-choice" data-draw="deck">
-            <div class="deck-icon">🂠</div>
-            <span id="deck-size-label"></span>
-          </div>
+          <button id="deck-btn" class="deck-choice back" aria-label="Draw from deck"></button>
+          <span>Deck <b id="deck-size-label"></b></span>
         </div>
-        <div class="draw-group" id="pile-draw-group">
-          <div class="section-label">Pile <span class="pile-hint" id="pile-hint"></span></div>
-          <div id="draw-options" class="card-row draw-row"></div>
+        <div class="draw-group">
+          <div id="draw-options"></div>
+          <span>Discard <b id="pile-hint"></b></span>
         </div>
       </div>
-    </div>
 
-    <!-- Hand panel -->
-    <div class="hand-panel">
-      <!-- Your hand -->
-      <div class="section-label your-hand-label">Your hand <span id="hand-value" class="hand-value"></span></div>
-      <div id="hand" class="card-row hand-row"></div>
+      <div class="turn-info" aria-live="polite">
+        <strong id="turn-status"></strong>
+        <span id="instruction"></span>
+        <div id="timer" class="hidden"></div>
+      </div>
 
-      <!-- Key hints -->
-      <div class="key-hints">Keys: <kbd>1</kbd>–<kbd>5</kbd> select cards &nbsp; <kbd>D</kbd> cycle draw &nbsp; <kbd>Enter</kbd> play &nbsp; <kbd>Y</kbd> Yaniv</div>
-
-      <!-- Actions -->
+      <div id="hand" aria-label="Your hand"></div>
       <div class="action-bar">
-        <button id="yaniv-btn" class="btn btn-yaniv hidden">🎉 Yaniv!</button>
-        <button id="slamdown-btn" class="btn btn-slamdown hidden">💥 Slamdown!</button>
-        <button id="play-btn" class="btn btn-primary" disabled>Play turn</button>
-      </div>
-
-      <p id="game-error" class="error-msg"></p>
-    </div>
-  </div>
-
-  <!-- GAME OVER -->
-  <div id="gameover" class="gameover hidden">
-    <div class="gameover-inner">
-      <h1>🏆 Game Over!</h1>
-      <p id="winner-text" class="winner-text"></p>
-      <div id="final-scores" class="final-scores"></div>
-      <button id="play-again-btn" class="btn btn-primary">Play again</button>
-    </div>
-  </div>
-
-  <!-- ROUND RESULT MODAL -->
-  <div id="round-result-modal" class="round-result-modal hidden" aria-hidden="true">
-    <div class="round-result-card" role="dialog" aria-modal="true" aria-label="Round summary">
-      <div id="round-result-content" class="round-result-content"></div>
-      <div class="round-result-footer">
-        <button id="round-result-continue" class="btn btn-primary">Continue</button>
+        <div class="self"><span class="avatar"></span><span>You <b id="my-score"></b></span></div>
+        <div class="plays">
+          <button id="yaniv-btn" class="btn teal hidden">Yaniv!</button>
+          <button id="slamdown-btn" class="btn hidden">Slamdown!</button>
+          <button id="play-btn" class="btn gold" disabled>Play Turn</button>
+        </div>
+        <div class="value">Hand<b id="hand-value"></b></div>
       </div>
     </div>
-  </div>
+    <p id="game-error" class="error-msg" role="alert"></p>
+  </main>
+
+  <section id="gameover" class="lobby hidden">
+    <img class="room-logo" src="/art/title.webp" alt="Yaniv">
+    <div class="panel">
+      <svg class="crown icon" aria-hidden="true"><use href="/art/icons.svg#crown"/></svg>
+      <h2 id="winner-text"></h2>
+      <div id="final-scores"></div>
+      <button id="play-again-btn" class="btn gold">Play Again</button>
+      <p id="rematch-error" class="error-msg" role="alert"></p>
+      <a class="text-btn" href="/">Main menu</a>
+    </div>
+  </section>
+
+  <dialog id="table-menu" class="panel" aria-label="Game menu">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="table-code"></h2>
+    <p class="hint" id="rules"></p>
+    <label class="toggle">Reduce motion<input type="checkbox" id="reduce-motion"></label>
+    <h3>How to play</h3>
+    <p>Discard one card, matching ranks, or a run of 3+ in one suit. Draw from the deck or the last discard. Tap Play Turn.</p>
+    <p>Call Yaniv at 5 or less. A tie or lower hand costs you 30 points. Over 100 and you're out.</p>
+    <p id="slam-help">Draw a match? Slam it down before the next play. Play quickly to block a rival's slamdown.</p>
+    <p class="key-hints">1–5 select · D draw · Enter play · Y Yaniv · S slam</p>
+    <button class="btn gold" data-close>Back to Game</button>
+    <a class="text-btn" href="/">Main menu</a>
+    <p class="hint">The game stays live while you're away.</p>
+  </dialog>
+
+  <dialog id="history" class="panel" aria-label="Turn history">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2>Turn history</h2>
+    <div id="turn-log"></div>
+    <button class="btn" data-close>Back to Game</button>
+  </dialog>
+  <dialog id="round-result-modal" class="panel" aria-label="Round summary">
+    <div id="round-result-content"></div>
+    <button id="round-result-continue" class="btn gold">Continue</button>
+  </dialog>
 
   <script src="/js/shared/pid.js"></script>
   <script src="/js/shared/game-logic.js"></script>
+  <script src="/js/shared/ui.js"></script>
   <script src="/js/game/core.js"></script>
   <script src="/js/game/animations.js"></script>
   <script src="/js/game/render.js"></script>

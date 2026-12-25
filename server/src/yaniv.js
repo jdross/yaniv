@@ -166,6 +166,10 @@ class YanivGame {
       throw new Error("Invalid 'discard' action. Must be a list of cards.");
     }
 
+    if (!this._isValidDiscard(action.discard)) {
+      throw new Error('Invalid discard: choose one card, a set or a run.');
+    }
+
     const handBeforeRefs = new Set(player.hand);
     let drawnCardObj;
 
@@ -315,12 +319,6 @@ class YanivGame {
   _discardCards(player, cards) {
     const cardsList = Array.isArray(cards) ? cards : [cards];
 
-    if (!this._isValidDiscard(cardsList)) {
-      throw new Error(
-        'Invalid discard: must be a single card, a set (same rank), or a run (3 or more consecutive cards of the same suit).',
-      );
-    }
-
     this.slamdownPlayer = null;
     this.slamdownCard = null;
 
@@ -340,10 +338,6 @@ class YanivGame {
     this.slamdownPlayer = null;
     this.slamdownCard = null;
 
-    if (isAiPlayer(player)) {
-      return;
-    }
-
     if (!drewFromDeck) {
       return;
     }
@@ -354,7 +348,7 @@ class YanivGame {
 
     const nonJokersDiscarded = discardedCards.filter((card) => card.rank !== 'Joker');
 
-    if (nonJokersDiscarded.length > 0 && drawnCard.rank === nonJokersDiscarded[0].rank) {
+    if (nonJokersDiscarded.length > 0 && nonJokersDiscarded.every(card => card.rank === drawnCard.rank)) {
       this.slamdownPlayer = player.name;
       this.slamdownCard = drawnCard;
       return;
@@ -393,6 +387,13 @@ class YanivGame {
     const [card] = player.hand.splice(idx, 1);
     this.discardPile.push(card);
     this.lastDiscard.push(card);
+    for (const other of this.players) {
+      if (isAiPlayer(other) && other !== player) {
+        other.draw_options = this._getDrawOptions();
+        other.public_discard_pile = [...this.discardPile];
+        other.other_players[player.name].hand_count = player.hand.length;
+      }
+    }
 
     this.slamdownPlayer = null;
     this.slamdownCard = null;
