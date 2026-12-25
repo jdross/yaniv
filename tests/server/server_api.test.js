@@ -534,3 +534,25 @@ test('disabled slamdowns start no race and a stale pile pick leaves the hand int
   assert.equal(next.hand.length, 2);
   assert.equal(room.game.getCurrentPlayer(), next);
 });
+
+test('room links have a public preview and a QR image without exposing player details', async t => {
+  const { once } = require('node:events');
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const created = await callRoute('post', '/api/create', {
+    body: { name: 'PrivateName', pid: 'secret-id', aiCount: 1 },
+  });
+  const code = created.body.code;
+  const html = await (await fetch(base + '/game/' + code + '?pid=secret-id')).text();
+  assert.ok(html.includes('Join me for Yaniv · ' + code.toUpperCase()));
+  assert.ok(html.includes('/game/' + code + '"'));
+  assert.match(html, /property="og:image" content="https?:\/\/[^"]+\/art\/invite.jpg"/);
+  assert.doesNotMatch(html, /secret-id|PrivateName/);
+  const qr = await fetch(base + '/invite/' + code + '.png');
+  assert.equal(qr.headers.get('content-type'), 'image/png');
+  const image = Buffer.from(await qr.arrayBuffer());
+  assert.equal(image.toString('ascii', 1, 4), 'PNG');
+  assert.equal((await fetch(base + '/invite/bad.png')).status, 404);
+});

@@ -99,6 +99,7 @@ All request/response JSON uses `camelCase`.
 - `POST /api/join` `{ code, pid, name }`
 - `POST /api/leave` `{ code, pid }`
 - `GET /api/room/:code?pid=...`
+- `GET /invite/:code.png` renders the public room link as a QR code. Use `RENDER_EXTERNAL_URL` for the public origin of previews and QR links.
 - `POST /api/options` `{ code, pid, slamdownsAllowed }`
 - `POST /api/start` `{ code, pid, slamdownsAllowed? }`
 - `POST /api/action`
@@ -114,6 +115,7 @@ All request/response JSON uses `camelCase`.
   - `actions.js`: network + user input handlers.
   - `render.js`: all render/markup logic.
   - `main.js`: state orchestration + SSE startup.
+  - `share.js`: lobby invite card, link sharing and clipboard copy.
 - SSE dedup keys in client are explicit (not `JSON.stringify`) to avoid key-order issues across in-memory objects vs JSONB-restored objects.
 
 ## AI and Benchmarks

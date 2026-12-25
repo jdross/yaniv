@@ -9,6 +9,7 @@
     '/js/game/core.js',
     '/js/game/animations.js',
     '/js/game/render.js',
+    '/js/game/share.js',
     '/js/game/actions.js',
     '/js/game/main.js',
   ];

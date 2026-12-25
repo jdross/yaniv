@@ -15,6 +15,7 @@ function onState(s) {
   if (!s.members.some(m => m.pid === pid)) return showJoin(s);
   if (s.status === 'waiting') return showLobby(s);
 
+  if (prev?.status === 'waiting') document.getElementById('invite').close();
   const newRound = s.lastRound && roundResultKey(s.lastRound) !== roundResultKey(prev?.lastRound);
   const newTurn = s.lastTurn && turnKey(s.lastTurn) !== turnKey(prev?.lastTurn);
   const dealing = prev?.status !== 'playing' || newRound;
@@ -23,7 +24,7 @@ function onState(s) {
   const oldHand = getSelfHand(prev) || [];
   const hand = getSelfHand(s) || [];
   if (changed) {
-    selectedCards = [];
+    selectedCards = dealing ? [] : selectedCards.filter(id => hand.some(c => c.id === id));
     newCardId = !dealing ? hand.find(c => !oldHand.some(old => old.id === c.id))?.id : null;
   }
 

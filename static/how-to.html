@@ -2,137 +2,187 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07385b">
   <title>How to Play Yaniv</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/how-to.css">
 </head>
 <body class="howto-page">
-  <main class="howto-wrap">
-    <header class="howto-hero">
-      <a class="back-link" href="/">‹ Main menu</a>
-      <h1>How to Play Yaniv</h1>
-      <p class="hero-sub">Start with five cards. Win by being the last player left.</p>
-      <div class="quick-rules">
-        <div><strong>Keep your score low.</strong> Over 100 puts you out.</div>
-        <div><strong>On your turn,</strong> discard and draw.</div>
-        <div><strong>Call Yaniv</strong> at 5 points or less.</div>
-      </div>
+  <main>
+    <header>
+      <a class="back-link" href="/">‹ Menu</a>
+      <h1>How to Play</h1>
+      <button id="reference" aria-label="Quick rules"><svg class="icon" aria-hidden="true"><use href="/art/icons.svg#book"/></svg> Rules</button>
     </header>
+    <nav aria-label="Practice lessons">
+      <a href="#goal">The goal</a>
+      <a href="#turn-flow">First turn</a>
+      <a href="#discard-rules">Sets &amp; runs</a>
+      <a href="#yaniv-assaf">Yaniv</a>
+      <a href="#slamdown">Slamdowns</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#strategy">Strategy</a>
+    </nav>
+    <article>
+      <div class="guide-top"><strong id="progress"></strong><button id="retry">↻ Replay</button></div>
 
-    <section class="guide-section" id="turn-flow">
-      <h2>1. What You Do Each Turn</h2>
-      <ol class="steps">
-        <li>
-          <strong>Discard cards.</strong> Tap one card, a set, or a run. Tap again to undo. You can select cards during someone else’s turn.
-        </li>
-        <li>
-          <strong>Draw one card.</strong> The deck is selected for you. Tap a face-up card to take it instead. From a run, only the ends are available.
-        </li>
-        <li>
-          <strong>Tap Play Turn.</strong> Your hand total updates as the new card lands. Aces count as 1, number cards at face value, J/Q/K as 10, and jokers as 0.
-        </li>
-      </ol>
-    </section>
-
-    <section class="guide-section" id="discard-rules">
-      <h2>2. How Discards Work</h2>
-      <div class="examples-grid">
-        <article class="example ok">
-          <h3>Set (valid)</h3>
-          <p>Same number/letter. Suits do not matter. Joker can join.</p>
-          <div class="card-row">
-            <div class="example-card red">7♥</div>
-            <div class="example-card">7♣</div>
-            <div class="example-card">Joker</div>
+      <section id="goal">
+        <h2>Be the last player left!</h2>
+        <p>Everyone starts with <b>zero points</b>. Play a bunch of short rounds. The fewer points you get, the better.</p>
+        <ol class="steps">
+          <li><b>Get small cards.</b> Start with five cards. Take turns trading big cards for smaller ones.</li>
+          <li><b>Say “Yaniv!”</b> When your cards add up to 5 or less, you can end the round on your turn. Everyone shows their cards. You win if your total is lowest.</li>
+        </ol>
+        <div class="practice">
+          <p>You called Yaniv. Who has the lower total?</p>
+          <div class="showdown">
+            <div>You <div id="goal-you" class="row"></div></div>
+            <div>Otis <div id="goal-otis" class="row"></div></div>
           </div>
-        </article>
-        <article class="example ok">
-          <h3>Run (valid)</h3>
-          <p>3 or more cards in order, all same suit. Joker can fill a gap.</p>
-          <div class="card-row">
-            <div class="example-card red">4♥</div>
-            <div class="example-card">Joker</div>
-            <div class="example-card red">6♥</div>
+          <div class="decisions">
+            <button id="pick-you" class="btn teal">You · 3</button>
+            <button id="pick-otis" class="btn">Otis · 9</button>
           </div>
-        </article>
-        <article class="example bad">
-          <h3>Not valid</h3>
-          <p>These two cards are different ranks, so you cannot play them together.</p>
-          <div class="card-row">
-            <div class="example-card red">4♥</div>
-            <div class="example-card red">5♥</div>
+          <p id="goal-result" role="status" hidden></p>
+        </div>
+        <ol start="3" class="steps">
+          <li><b>Stay in the game.</b> Add your points after each round. Go over 100 and you’re out. The last player left wins!</li>
+        </ol>
+      </section>
+
+      <section id="turn-flow" hidden>
+        <h2>Drop your high cards</h2>
+        <p>Start with five cards. Get down to <b>5 points or less</b> to call Yaniv.</p>
+        <div class="practice">
+          <div class="first-table">
+            <div class="draws">
+              <div><button id="deck" class="tile back" aria-label="Draw from deck" aria-pressed="true"></button>Deck</div>
+              <div><div id="pile"></div>Discard</div>
+            </div>
+            <div>
+              <div class="hand-label" id="hand-label">Your hand · 18 points</div>
+              <div id="discard-checker" class="row"></div>
+            </div>
           </div>
-        </article>
-      </div>
-
-      <div class="tool">
-        <h3>Try it</h3>
-        <p>Tap cards to see if that discard is allowed.</p>
-        <div id="discard-checker" class="checker-row"></div>
-        <p id="discard-result" class="result neutral">Select one or more cards.</p>
-      </div>
-    </section>
-
-    <section class="guide-section" id="yaniv-assaf">
-      <h2>3. Calling Yaniv</h2>
-      <p class="section-copy">
-        At the start of your turn, call Yaniv instead of playing if your hand is 5 or less. A successful call ends the round and everyone else adds their hand value to their score.
-        If someone ties or beats you, only you get 30 points. That’s an Assaf.
-      </p>
-      <div class="tool two-col">
-        <div>
-          <label for="my-total">Your hand points</label>
-          <input id="my-total" type="number" min="0" max="30" value="4">
+          <p id="discard-result" class="result" role="status"></p>
+          <button class="btn gold" id="play-turn" disabled>Play Turn</button>
         </div>
-        <div>
-          <label for="opponent-total">Lowest other player</label>
-          <input id="opponent-total" type="number" min="0" max="30" value="6">
-        </div>
-        <p id="yaniv-result" class="result neutral"></p>
-      </div>
-    </section>
+        <p class="tip">Discard, then draw one. The deck is selected by default. You can take the face-up card instead.</p>
+      </section>
 
-    <section class="guide-section" id="scoring">
-      <h2>4. Score Rules</h2>
-      <ul class="rules-list">
-        <li>Hand points change as you play. Only the round result affects your score.</li>
-        <li>If you land exactly on 50 or 100, subtract 50.</li>
-        <li>If your score goes over 100, you are out.</li>
-      </ul>
-      <div class="tool two-col">
-        <div>
-          <label for="current-score">Current score</label>
-          <input id="current-score" type="number" min="0" max="150" value="44">
+      <section id="discard-rules" hidden>
+        <h2>Find a combo</h2>
+        <p>Play <b>one card</b> or drop a combo. Either way, draw just one.</p>
+        <div class="practice">
+          <div class="row" id="combos"></div>
+          <p class="result" role="status" id="combo-result"></p>
+          <button class="plain" id="clear-combo">Clear selection</button>
         </div>
-        <div>
-          <label for="round-points">Points gained this round</label>
-          <input id="round-points" type="number" min="0" max="80" value="6">
+        <dl>
+          <dt>Set</dt><dd>Two or more of the same rank, in any suits. Try both 7s.</dd>
+          <dt>Run</dt><dd>Three or more in order, all in one suit. Aces are low. You can pick up only an end card of a discarded run.</dd>
+          <dt>Joker</dt><dd>Worth zero. It can join a set or fill a gap in a run. Try 4♥, Joker, 6♥.</dd>
+        </dl>
+      </section>
+
+      <section id="yaniv-assaf" hidden>
+        <h2>When should you call?</h2>
+        <p>At the start of your turn, a hand of <b>5 or less</b> lets you call Yaniv instead of playing. Everyone reveals their cards.</p>
+        <div class="practice">
+          <div class="showdown">
+            <div>You <div id="caller" class="row"></div></div>
+            <div>Jax <div id="rival" class="row"></div></div>
+          </div>
+          <p id="reveal" class="result" role="status">You have 5. Can you beat Jax?</p>
+          <button id="call" class="btn gold">Call Yaniv!</button>
         </div>
-        <p id="score-result" class="result neutral"></p>
-      </div>
-    </section>
+        <p class="tip">Lower than everyone? You add zero. Each rival adds their hand points. A tie or a lower rival triggers <b>Assaf</b>. Only the caller adds 30.</p>
+        <details>
+          <summary>Try other hand totals</summary>
+          <div class="numbers">
+            <label>Your hand<input id="my-total" type="number" min="0" max="50" value="4"></label>
+            <label>Lowest rival<input id="opponent-total" type="number" min="0" max="50" value="6"></label>
+          </div>
+          <p id="yaniv-result" role="status" class="result"></p>
+        </details>
+      </section>
 
-    <section class="guide-section" id="slamdown">
-      <h2>5. Slamdowns</h2>
-      <p class="section-copy">
-        If a deck draw matches your discard or extends your run, tap the glowing card or
-        <strong>Slamdown!</strong> before the next player acts. You can’t slam your last card.
-      </p>
-      <ul class="rules-list">
-        <li>Discard 5♥ and draw 5♣. Slam the 5♣ to get rid of both.</li>
-        <li>To block an opponent, play your turn before they slam. Select your cards early to save time.</li>
-        <li>Against AI, watch the countdown. Easy gives you the most time to react, Hard is faster, and Expert is quickest. With friends, the next play closes the window.</li>
-        <li>The room creator can turn slamdowns off before the deal.</li>
-      </ul>
-    </section>
+      <section id="slamdown" hidden>
+        <h2>Beat the next play</h2>
+        <p>If your <b>deck draw</b> matches your discard or extends your run, slam it before the next play.</p>
+        <div class="practice">
+          <div class="showdown">
+            <div>Discard <div id="slam-pile" class="row"></div></div>
+            <div>Your hand <div id="slam-hand" class="row"></div></div>
+          </div>
+          <p id="slam-result" class="result" role="status"></p>
+          <div id="race-controls" hidden>
+            <label>Rival speed
+              <select id="race-level">
+                <option value="2050">Easy</option>
+                <option value="1350">Hard</option>
+                <option value="1150">Expert</option>
+              </select>
+            </label>
+            <progress id="race-time" value="1" max="1" aria-label="Time to block"></progress>
+          </div>
+          <button id="race" class="btn gold">Slamdown!</button>
+        </div>
+        <p class="tip">Select cards early. <b>Play to Block</b> before your rival slams. If you miss, it’s still your turn.</p>
+        <p class="tip">No slamming your last card or a pickup from the pile. The host can turn slamdowns off.</p>
+      </section>
 
-    <footer class="howto-footer">
-      <a href="/" class="btn gold">Start a game</a>
-    </footer>
+      <section id="scoring" hidden>
+        <h2>Hit the reset</h2>
+        <p>Your hand changes every turn. Your game score changes only <b>at the end of a round</b>. Go over 100 and you’re out. Last player left wins.</p>
+        <div class="practice">
+          <p>Try adding 6 to 44, then change 6 to 7.</p>
+          <div class="numbers">
+            <label>Game score<input id="current-score" type="number" min="0" max="100" value="44"></label>
+            <label>Points added<input id="round-points" type="number" min="0" max="50" value="6"></label>
+          </div>
+          <p id="score-result" role="status" class="result"></p>
+          <div class="presets"><button>44 + 6</button><button>93 + 7</button><button>96 + 6</button></div>
+        </div>
+        <p class="tip">Land on <b>exactly 50 or 100</b> after adding points and you lose 50 points. Even a 30-point Assaf can trigger a reset.</p>
+      </section>
+
+      <section id="strategy" hidden>
+        <h2>Read your rival</h2>
+        <p>Nyx just took the <b>3♦</b> from the pile. She has one card. At 4 points, should you call?</p>
+        <div class="practice">
+          <div class="showdown">
+            <div>Your hand <div id="your-four" class="row"></div></div>
+            <div>Discard <div id="their-ace" class="row"></div></div>
+          </div>
+          <p class="result" role="status" id="strategy-result">Think about what Nyx is holding.</p>
+          <div class="decisions"><button class="btn" id="call-four">Call Yaniv</button><button class="btn teal" id="take-ace">Take the ace</button></div>
+        </div>
+        <p class="tip">Watch face-up pickups and how many cards each rival holds. Tap the moves above the deck to review them. A draw from the deck stays secret.</p>
+        <p class="tip">Keep low cards away from a rival with one card left. A single ace can win them the round.</p>
+        <details>
+          <summary>When can losing a call help?</summary>
+          <p>At a score of 20, an Assaf adds 30 and lands you on 50. The reset puts you at zero. The same move at 70 takes you to 100 and back to 50.</p>
+        </details>
+      </section>
+      <footer><button id="previous">‹ Back</button><a class="btn" id="next" href="#turn-flow">Next ›</a></footer>
+    </article>
+    <dialog class="panel" id="rules" aria-labelledby="rules-title">
+      <button class="close" aria-label="Close">×</button>
+      <h2 id="rules-title">Quick rules</h2>
+      <p>Be the last player left. Each turn, discard a single card, a set or a run. Draw one card. Select both choices before you tap Play Turn.</p>
+      <dl>
+        <dt>Joker</dt><dd>0 points · wild</dd>
+        <dt>Ace</dt><dd>1 point · low in runs</dd>
+        <dt>2 – 10</dt><dd>Face value</dd>
+        <dt>J Q K</dt><dd>10 points each</dd>
+      </dl>
+      <p>On your turn you can call Yaniv at 5 or less. You need the lowest hand outright. A tie or a lower rival costs you 30.</p>
+      <p>Exact 50 or 100? Subtract 50. Over 100? You’re out. The last player left wins.</p>
+      <button class="btn gold">Got it!</button>
+    </dialog>
   </main>
-
   <script src="/js/shared/game-logic.js"></script>
   <script src="/js/how-to.js"></script>
 </body>

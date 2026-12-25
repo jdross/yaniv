@@ -1,4 +1,6 @@
 const path = require('node:path');
+const fs = require('node:fs');
+const QRCode = require('qrcode');
 const crypto = require('node:crypto');
 
 const dotenv = require('dotenv');
@@ -23,7 +25,66 @@ const app = express();
 app.use(express.json());
 
 const staticFolder = path.join(__dirname, '..', '..', 'static');
-app.use('/art', express.static(path.join(staticFolder, 'art'), { maxAge: '1d' }));
+app.use('/art', express.static(path.join(staticFolder, 'art'), {
+  maxAge: '1d',
+  setHeaders(res, file) {
+    if (file.endsWith('.avif')) res.setHeader('Content-Type', 'image/avif');
+  },
+}));
+// Messages and other preview crawlers read the first HTML response without JavaScript.
+const publicOrigin = new URL(process.env.RENDER_EXTERNAL_URL || 'https://yaniv-a55w.onrender.com').origin;
+function sharePage(res, next, file, route, title, description) {
+  fs.readFile(path.join(staticFolder, file), 'utf8', (error, page) => {
+    if (error) return next(error);
+    const image = publicOrigin + '/art/invite.jpg';
+    const tags = `<meta property="og:site_name" content="Yaniv">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:url" content="${publicOrigin}${route}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A macaw slams an ace at a tropical card table with an otter and a pirate shark.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="${image}">
+  <link rel="icon" href="/art/macaw.png" type="image/png">
+  <link rel="apple-touch-icon" href="/art/macaw.png">`;
+    res.type('html').send(page.replace('</title>', '</title>\n  ' + tags));
+  });
+}
+
+app.get(['/', '/index.html'], (_req, res, next) => {
+  sharePage(res, next, 'index.html', '/', 'Think you can beat me at Yaniv?',
+    'Five cards. One bold call. Play with friends or take on the island crew right in your browser.');
+});
+
+app.get('/how-to.html', (_req, res, next) => {
+  sharePage(res, next, 'how-to.html', '/how-to.html', 'Learn Yaniv in one practice hand',
+    'Play your first turn, try a slamdown and learn when to call Yaniv.');
+});
+
+app.get('/game/:code', (req, res, next) => {
+  const code = parseRoomCode(req.params.code);
+  if (!/^[a-z]{5}$/.test(code)) return res.redirect('/');
+  sharePage(res, next, 'game.html', '/game/' + code, 'Join me for Yaniv · ' + code.toUpperCase(),
+    'Take a seat at my card table. Tap to join the room and play in your browser.');
+});
+
+app.get('/invite/:code.png', async (req, res, next) => {
+  const code = parseRoomCode(req.params.code);
+  if (!/^[a-z]{5}$/.test(code)) return res.sendStatus(404);
+  try {
+    const qr = await QRCode.toBuffer(publicOrigin + '/game/' + code, {
+      scale: 8, margin: 4, color: { dark: '#041f3d', light: '#ffffff' },
+    });
+    res.set('Cache-Control', 'public, max-age=86400').type('png').send(qr);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use(express.static(staticFolder));
 
 const rooms = new Map();
@@ -730,14 +791,6 @@ async function pushState(code) {
   await broadcastRoomState(code);
   await saveRoom(code);
 }
-
-app.get('/', (_req, res) => {
-  res.sendFile(path.join(staticFolder, 'index.html'));
-});
-
-app.get('/game/:code', (_req, res) => {
-  res.sendFile(path.join(staticFolder, 'game.html'));
-});
 
 app.get('/api/events/:code/:pid', (req, res) => {
   const code = parseRoomCode(req.params.code);

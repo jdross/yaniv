@@ -15,52 +15,6 @@ async function post(url, body, error = showError) {
   return null;
 }
 
-function isMobileDevice() {
-  if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
-    return navigator.userAgentData.mobile;
-  }
-  const ua = navigator.userAgent || '';
-  if (/Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(ua)) return true;
-  // iPadOS can report as Mac; touch points disambiguate.
-  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-}
-
-function canUseNativeShareSheet() {
-  return isMobileDevice() && typeof navigator.share === 'function';
-}
-
-function getShareButtonLabel() {
-  return canUseNativeShareSheet() ? 'Share link' : 'Copy link';
-}
-
-async function copyTextToClipboard(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (_) {
-      // Fall through to execCommand fallback.
-    }
-  }
-
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.top = '-1000px';
-  document.body.appendChild(textarea);
-  textarea.select();
-  textarea.setSelectionRange(0, textarea.value.length);
-  let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch (_) {
-    ok = false;
-  }
-  document.body.removeChild(textarea);
-  return ok;
-}
-
 function selectDraw(value) {
   if (!state.game.isMyTurn || actionInFlight) return;
   selectedDraw = value;
@@ -70,7 +24,7 @@ function selectDraw(value) {
 }
 
 function toggleCard(id) {
-  if (actionInFlight) return;
+  if (actionInFlight && !state.game.canSlamdown) return;
   selectedCards = selectedCards.includes(id)
     ? selectedCards.filter(x => x !== id)
     : [...selectedCards, id];
@@ -121,15 +75,22 @@ function updatePlayBtn() {
 
 async function submitAction(payload) {
   if (actionInFlight || document.querySelector('dialog[open]')) return;
+  const before = state;
   actionInFlight = true;
   updatePlayBtn();
   const result = await post('/api/action', payload);
-  // The next SSE snapshot releases a successful action, even if it arrives
-  // before the HTTP response. Failed actions don't generate a snapshot.
-  if (!result && state.status === 'playing') {
+  if (state !== before) return;
+  if (!result) {
     actionInFlight = false;
     updatePlayBtn();
+    return;
   }
+  // Recover a missed event with a fresh snapshot instead of leaving input locked.
+  setTimeout(() => {
+    if (state !== before || !actionInFlight) return;
+    stream.close();
+    stream = connect();
+  }, 350);
 }
 
 function playTurn() {
@@ -157,32 +118,7 @@ function bindEventHandlers() {
     }
   };
 
-  $shareBtn.addEventListener('click', async () => {
-    if (canUseNativeShareSheet()) {
-      try {
-        await navigator.share({
-          title: 'Yaniv',
-          text: 'Join my Yaniv game',
-          url: location.href,
-        });
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-
-    const copied = await copyTextToClipboard(location.href);
-    if (copied) {
-      $shareBtn.textContent = 'Copied!';
-      $shareBtn.classList.add('copied');
-      setTimeout(() => {
-        $shareBtn.textContent = getShareButtonLabel();
-        $shareBtn.classList.remove('copied');
-      }, 2000);
-    } else {
-      $shareBtn.textContent = 'Copy failed';
-    }
-  });
+  bindSharing();
 
   document.getElementById('leave-btn').onclick = async () => {
     if (await post('/api/leave', {}, lobbyError)) location.assign('/');
@@ -199,12 +135,22 @@ function bindEventHandlers() {
       $startBtn.disabled = state.members.length < 2;
     }
   };
-  $hand.onclick = e => {
+  function pressCard(e) {
     const card = e.target.closest('button');
     if (!card) return;
     const id = Number(card.dataset.id);
     if (state.game.slamdownCard?.id === id) $slamdownBtn.click();
     else toggleCard(id);
+  }
+  // Register a mouse press before the pointer moves toward Play or the hand shifts.
+  // Touch, keyboard and assistive activation still use the native button click.
+  let mousePress = false;
+  $hand.onpointerdown = e => {
+    mousePress = e.pointerType === 'mouse' && e.button === 0 && !e.ctrlKey;
+    if (mousePress) pressCard(e);
+  };
+  $hand.onclick = e => {
+    if (!mousePress || e.detail === 0) pressCard(e);
   };
   $drawOptions.onclick = e => {
     const card = e.target.closest('button');
@@ -224,8 +170,15 @@ function bindEventHandlers() {
 
   document.addEventListener('keydown', e => {
     if (document.querySelector('dialog[open]') || state?.status !== 'playing' || !getSelfHand()) return;
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
     const key = e.key.toLowerCase();
+    // Enter is the table shortcut even when a previous click left a button focused.
+    if (key === 'enter') {
+      e.preventDefault();
+      if (!e.repeat) playTurn();
+      return;
+    }
+    if (e.repeat) return;
     const g = state.game;
     const card = sortHand(getSelfHand())[Number(key) - 1];
     if (card) toggleCard(card.id);
@@ -234,8 +187,6 @@ function bindEventHandlers() {
     else if (key === 'd' && g.isMyTurn) {
       const next = selectedDraw === 'deck' ? 0 : selectedDraw + 1;
       selectDraw(next < g.drawOptions.length ? next : 'deck');
-    } else if (key === 'enter' && !document.activeElement.matches('button:focus-visible')) {
-      playTurn();
     } else return;
     e.preventDefault();
   });

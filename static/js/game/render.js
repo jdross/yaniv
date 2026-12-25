@@ -44,7 +44,7 @@ function showJoin(s) {
 function showLobby(s) {
   showScreen($lobby);
   $lobbyCode.textContent = s.code;
-  $shareBtn.textContent = getShareButtonLabel();
+  document.getElementById('open-invite').classList.toggle('hidden', s.members.length >= 4);
   $lobbyPlayers.innerHTML = lobbyPlayers(s);
   const host = s.members.find(m => !m.isAi)?.pid === pid;
   $slamdownsCheckbox.checked = s.options.slamdownsAllowed;
@@ -81,7 +81,7 @@ function showBoard(s, handChanged) {
     const hand = sortHand(me?.hand || []);
     $hand.innerHTML = hand.map((c, i) => `
       <button class="card ${cardColor(c)} ${c.id === newCardId ? 'fresh' : ''}" data-id="${c.id}"
-        aria-label="${cardName(c)}" aria-pressed="false" style="--index:${i - (hand.length - 1) / 2}">
+        aria-label="${cardName(c)}" aria-pressed="${selectedCards.includes(c.id)}" style="--index:${i - (hand.length - 1) / 2}">
         ${cardFace(c)}
       </button>`).join('');
   }

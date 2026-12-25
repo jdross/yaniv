@@ -46,6 +46,29 @@
   min-height: 44px;
   color: var(--muted);
 }
+.invite-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 15px;
+  padding-right: 12px;
+  gap: 10px;
+  background: #032345;
+  border: 2px solid #79ddff;
+  border-radius: 16px;
+  overflow: hidden;
+  text-align: left;
+  font: 1.25rem var(--title);
+}
+.invite-preview img { width: 32%; height: auto; min-height: 68px; object-fit: cover; }
+.invite-preview small { display: block; font: 800 .8rem Nunito, sans-serif; color: var(--muted); }
+.invite-preview span:last-child { font-size: 2rem; color: var(--gold); }
+#invite-art { width: min(100%, 48dvh); height: auto; border-radius: 20px; border: 2px solid var(--gold); }
+#invite { text-align: center; }
+#invite-hint { margin: 10px 0; }
+#share-card { margin: 12px auto 0; color: var(--gold); }
+#share-card:disabled { display: none; }
 .lobby-players { margin: 18px auto; }
 .lobby-player, .result-row {
   display: flex;
@@ -223,6 +246,7 @@
 #history .btn { margin-top: 20px; }
 #table-menu p { margin: 12px 0; }
 #table-menu p:last-child { margin-bottom: 0; }
+#table-menu .guide-link { margin: 2px 0 12px; font-size: 1.1rem; }
 .key-hints { font-size: .85rem; color: var(--gold); }
 @media (pointer: coarse) { .key-hints { display: none; } }
 
@@ -293,6 +317,7 @@
   transform: translateY(calc(var(--index) * var(--index) * 2.5px - var(--lift))) rotate(calc(var(--index) * 4deg));
 }
 #hand .card + .card { margin-left: min(7px, (89vw - var(--card) * 5) / 4); }
+#hand .card > * { pointer-events: none; }
 .card[aria-pressed=true], .deck-choice[aria-pressed=true], .card.slammable {
   outline: 4px solid #ffdb40;
   outline-offset: 2px;

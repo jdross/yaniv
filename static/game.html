@@ -37,6 +37,11 @@
         <div>Room code<strong id="lobby-code" class="room-code"></strong></div>
         <button id="share-btn" class="btn">Copy link</button>
       </div>
+      <button class="invite-preview" id="open-invite" data-open="invite">
+        <img src="/art/invite-thumb.webp" alt="" loading="lazy" width="100" height="53">
+        <span>Invite friends<small>Share a card or scan to join</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
       <div id="lobby-players" class="lobby-players"></div>
       <label id="lobby-options" class="toggle">Allow slamdowns<input type="checkbox" id="slamdowns-checkbox"></label>
       <button id="start-btn" class="btn gold">Start Game</button>
@@ -105,16 +110,26 @@
     </div>
   </section>
 
+  <dialog id="invite" class="panel" aria-labelledby="invite-title">
+    <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
+    <h2 id="invite-title">Invite friends</h2>
+    <img id="invite-art" alt="Your room invitation" width="1080" height="1080" hidden>
+    <p class="hint" id="invite-hint" role="status">Making your invite…</p>
+    <button class="btn gold" id="invite-link">Copy link</button>
+    <button class="text-btn" id="share-card" disabled>Save card</button>
+  </dialog>
+
   <dialog id="table-menu" class="panel" aria-label="Game menu">
     <button class="close" data-close aria-label="Close"><svg class="icon"><use href="/art/icons.svg#close"/></svg></button>
     <h2 id="table-code"></h2>
     <p class="hint" id="rules"></p>
     <label class="toggle">Reduce motion<input type="checkbox" id="reduce-motion"></label>
     <h3>How to play</h3>
-    <p>Discard one card, matching ranks, or a run of 3+ in one suit. Draw from the deck or the last discard. Tap Play Turn.</p>
+    <p>Pick a single card, matching ranks, or 3+ consecutive cards of one suit. Choose the deck or a face-up discard, then press Play Turn.</p>
     <p>Call Yaniv at 5 or less. A tie or lower hand costs you 30 points. Over 100 and you're out.</p>
-    <p id="slam-help">Draw a match? Slam it down before the next play. Play quickly to block a rival's slamdown.</p>
-    <p class="key-hints">1–5 select · D draw · Enter play · Y Yaniv · S slam</p>
+    <p id="slam-help">Tap a glowing draw to slam. To block a rival, select your discard early and press Play to Block before the timer runs out.</p>
+    <a class="guide-link" href="/how-to.html" target="_blank" rel="noopener">Practice in a new tab ›</a>
+    <p class="key-hints">1–5 select · D draw · Enter play · Y Yaniv · S slam · Space activates a focused button</p>
     <button class="btn gold" data-close>Back to Game</button>
     <a class="text-btn" href="/">Main menu</a>
     <p class="hint">The game stays live while you're away.</p>
@@ -137,6 +152,7 @@
   <script src="/js/game/core.js"></script>
   <script src="/js/game/animations.js"></script>
   <script src="/js/game/render.js"></script>
+  <script src="/js/game/share.js"></script>
   <script src="/js/game/actions.js"></script>
   <script src="/js/game/main.js"></script>
 </body>
